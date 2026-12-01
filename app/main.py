@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.config import get_settings
-from app.routers import admin, auth, home
+from app.routers import admin, auth, home, metrics
 from app.services.keepalive import start_keepalive, stop_keepalive
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -31,6 +31,7 @@ app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="stat
 app.include_router(auth.router)
 app.include_router(home.router)
 app.include_router(admin.router)
+app.include_router(metrics.router)
 
 
 @app.get("/health")
