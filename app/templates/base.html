@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1B4332">
+  <title>{% block title %}ShopPrice — Kirana Price Tracker{% endblock %}</title>
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+  <div id="offline-banner" class="offline-banner" role="status">
+    You are offline. Showing saved prices.
+  </div>
+
+  <header class="app-header">
+    <h1>ShopPrice</h1>
+  </header>
+
+  <main class="container">
+    {% block content %}
+    <p>Welcome to ShopPrice. Ready for Home, Admin, and Metrics.</p>
+    {% endblock %}
+  </main>
+
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <a href="/" class="{% if active_page == 'home' %}active{% endif %}">Home</a>
+    <a href="/admin" class="{% if active_page == 'admin' %}active{% endif %}">Admin</a>
+    <a href="/metrics" class="{% if active_page == 'metrics' %}active{% endif %}">Metrics</a>
+  </nav>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
