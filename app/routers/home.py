@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from app.db import get_supabase_client
+from app.routers.auth import SESSION_COOKIE
 from app.services.pricing import calculate_sub_prices
 
 logger = logging.getLogger(__name__)
@@ -19,10 +20,14 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 
 def _fetch_home_data(
-    q: Optional[str], category: Optional[str]
+    q: Optional[str], category: Optional[str], access_token: Optional[str] = None
 ) -> tuple[list[dict], list[str], bool]:
     """Fetch products with latest selling price and active categories from Supabase."""
-    client = get_supabase_client(use_service_role=True) or get_supabase_client(use_service_role=False)
+    client = (
+        (get_supabase_client(use_service_role=False, access_token=access_token) if access_token else None)
+        or get_supabase_client(use_service_role=True)
+        or get_supabase_client(use_service_role=False)
+    )
     if client is None:
         return [], [], False
 
@@ -96,7 +101,9 @@ def home_page(
     category: Optional[str] = Query(default=None, max_length=60),
 ) -> HTMLResponse:
     """Render the Home page with product-name search and dynamic category pills."""
-    products, categories, load_error = _fetch_home_data(q=q, category=category)
+    products, categories, load_error = _fetch_home_data(
+        q=q, category=category, access_token=request.cookies.get(SESSION_COOKIE)
+    )
     return templates.TemplateResponse(
         request,
         "home.html",
