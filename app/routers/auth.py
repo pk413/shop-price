@@ -203,11 +203,12 @@ def register_submit(
 
     try:
         client.auth.sign_up({"email": clean_email, "password": password})
-    except Exception:
+    except Exception as exc:
+        err_msg = str(exc) or "Could not create account. Please try again."
         return templates.TemplateResponse(
             request,
             "auth.html",
-            {"active_page": "login", "error": "Could not create account. Please try again.", "message": None},
+            {"active_page": "login", "error": err_msg, "message": None},
             status_code=400,
         )
 
