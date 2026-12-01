@@ -8,7 +8,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, Form, Query, Request
+from fastapi import APIRouter, File, Form, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
@@ -20,6 +20,7 @@ from app.services.pricing import (
     calculate_unit_cost,
     determine_price_trend,
 )
+from app.services.storage import upload_product_image
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/admin")
@@ -232,6 +233,7 @@ def log_purchase(
     margin_percent: Optional[str] = Form(default=None),
     selling_price_per_unit: Optional[str] = Form(default=None),
     price_mode: str = Form(default="margin"),
+    product_image: Optional[UploadFile] = File(default=None),
 ):
     """Log a bulk vendor purchase and compute unit cost, margin, and price trend."""
     if _is_cross_site(request):
@@ -291,13 +293,30 @@ def log_purchase(
             if matched:
                 product_id = matched["id"]
             else:
+                uploaded_url = (image_url or "").strip() or None
+                if product_image and product_image.filename:
+                    img_bytes = product_image.file.read()
+                    if img_bytes:
+                        try:
+                            new_url = upload_product_image(
+                                client, user["id"], img_bytes, product_image.content_type or ""
+                            )
+                        except ValueError as exc:
+                            ctx = _load_admin_context(
+                                user["id"], access_token=token, error=str(exc)
+                            )
+                            return templates.TemplateResponse(
+                                request, "admin.html", ctx, status_code=400
+                            )
+                        if new_url:
+                            uploaded_url = new_url
                 prod_insert = (
                     client.table("products")
                     .insert(
                         {
                             "name": clean_prod,
                             "category_id": category_id or None,
-                            "image_url": (image_url or "").strip() or None,
+                            "image_url": uploaded_url,
                             "unit_type": unit_type.strip() or "kg",
                             "is_weight_based": unit_type in ("kg", "g", "L", "ml"),
                             "user_id": user["id"],

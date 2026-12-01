@@ -27,3 +27,5 @@ def test_admin_renders_for_authenticated_user():
     assert res.status_code == 200
     assert "Log Vendor Purchase" in res.text
     assert "Purchase Logs" in res.text
+    assert "Bidirectional Margin" in res.text
+    assert "Save Product Data" in res.text
