@@ -1,6 +1,9 @@
 """Supabase Authentication & HttpOnly session cookie management."""
 
 import re
+import threading
+import time
+from collections import defaultdict, deque
 from pathlib import Path
 from typing import Optional
 
@@ -17,6 +20,29 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 SESSION_COOKIE = "shopprice_access_token"
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+RATE_LIMIT_MAX = 10
+RATE_LIMIT_WINDOW_SEC = 60
+_AUTH_ATTEMPTS: dict[str, deque[float]] = defaultdict(deque)
+_AUTH_LOCK = threading.Lock()
+
+
+def _is_rate_limited(client_ip: str) -> bool:
+    now = time.monotonic()
+    with _AUTH_LOCK:
+        stale_ips = [
+            ip for ip, b in _AUTH_ATTEMPTS.items()
+            if not b or (now - b[-1]) > RATE_LIMIT_WINDOW_SEC
+        ]
+        for ip in stale_ips:
+            del _AUTH_ATTEMPTS[ip]
+
+        bucket = _AUTH_ATTEMPTS[client_ip]
+        while bucket and (now - bucket[0]) > RATE_LIMIT_WINDOW_SEC:
+            bucket.popleft()
+        if len(bucket) >= RATE_LIMIT_MAX:
+            return True
+        bucket.append(now)
+        return False
 
 
 def _cookie_secure() -> bool:
@@ -74,6 +100,14 @@ def login_submit(
             {"active_page": "login", "error": "Cross-site requests are not allowed.", "message": None},
             status_code=403,
         )
+    client_ip = request.client.host if request.client else "unknown"
+    if _is_rate_limited(client_ip):
+        return templates.TemplateResponse(
+            request,
+            "auth.html",
+            {"active_page": "login", "error": "Too many attempts. Please wait a minute and try again.", "message": None},
+            status_code=429,
+        )
     clean_email = email.strip().lower()
     if not EMAIL_RE.match(clean_email) or not password:
         return templates.TemplateResponse(
@@ -130,6 +164,14 @@ def register_submit(
             {"active_page": "login", "error": "Cross-site requests are not allowed.", "message": None},
             status_code=403,
         )
+    client_ip = request.client.host if request.client else "unknown"
+    if _is_rate_limited(client_ip):
+        return templates.TemplateResponse(
+            request,
+            "auth.html",
+            {"active_page": "login", "error": "Too many attempts. Please wait a minute and try again.", "message": None},
+            status_code=429,
+        )
     clean_email = email.strip().lower()
     if not EMAIL_RE.match(clean_email):
         return templates.TemplateResponse(
@@ -138,11 +180,15 @@ def register_submit(
             {"active_page": "login", "error": "Please enter a valid email address.", "message": None},
             status_code=400,
         )
-    if len(password) < 8:
+    if len(password) < 8 or not any(c.isalpha() for c in password) or not any(c.isdigit() for c in password):
         return templates.TemplateResponse(
             request,
             "auth.html",
-            {"active_page": "login", "error": "Password must be at least 8 characters long.", "message": None},
+            {
+                "active_page": "login",
+                "error": "Password must be at least 8 characters and include a letter and a number.",
+                "message": None,
+            },
             status_code=400,
         )
 
