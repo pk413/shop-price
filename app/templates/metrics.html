@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Metrics — ShopPrice{% endblock %}
+{% block content %}
+<section aria-label="Price Trend Summary" style="margin-bottom: 24px;">
+  <h2 style="margin-bottom: 14px;">Price Change Summary</h2>
+
+  {% if load_error %}
+  <div role="alert" style="background: #FEE2E2; color: #991B1B; padding: 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 600;">
+    Unable to load metrics right now. Please try again shortly.
+  </div>
+  {% endif %}
+
+  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+    <div style="background: #FEF2F2; border: 2px solid #FECACA; border-radius: var(--radius); padding: 16px; text-align: center;">
+      <div style="font-size: 0.9rem; font-weight: 700; color: var(--hike);">↑ Price Hikes</div>
+      <div style="font-size: 2rem; font-weight: 800; color: var(--hike);">{{ counts.hike }}</div>
+    </div>
+    <div style="background: #F0FDF4; border: 2px solid #BBF7D0; border-radius: var(--radius); padding: 16px; text-align: center;">
+      <div style="font-size: 0.9rem; font-weight: 700; color: var(--drop);">↓ Price Drops</div>
+      <div style="font-size: 2rem; font-weight: 800; color: var(--drop);">{{ counts.drop }}</div>
+    </div>
+    <div style="background: #F3F4F6; border: 2px solid var(--border); border-radius: var(--radius); padding: 16px; text-align: center;">
+      <div style="font-size: 0.9rem; font-weight: 700; color: var(--stable);">→ Stable</div>
+      <div style="font-size: 2rem; font-weight: 800; color: var(--stable);">{{ counts.stable }}</div>
+    </div>
+  </div>
+</section>
+
+<section aria-label="Individual Product Price Tracker">
+  <h2 style="margin-bottom: 12px;">Individual Price Tracker</h2>
+  <form method="get" action="/metrics" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px;">
+    <div>
+      <label for="product_id" style="font-weight: 600; display: block; font-size: 0.85rem;">Product</label>
+      <select id="product_id" name="product_id" style="min-height: 44px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
+        <option value="">All Products</option>
+        {% for p in products %}
+        <option value="{{ p.id }}" {% if selected_product_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="start_date" style="font-weight: 600; display: block; font-size: 0.85rem;">From Date</label>
+      <input id="start_date" name="start_date" type="date" value="{{ start_date }}" style="min-height: 44px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div>
+      <label for="end_date" style="font-weight: 600; display: block; font-size: 0.85rem;">To Date</label>
+      <input id="end_date" name="end_date" type="date" value="{{ end_date }}" style="min-height: 44px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <button type="submit" style="min-height: 44px; padding: 0 18px; background: var(--primary); color: #fff; font-weight: 600; border: none; border-radius: 8px; cursor: pointer;">Apply</button>
+  </form>
+
+  <div style="overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);">
+    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border); background: #F3F4F6;">
+          <th style="padding: 10px;">Date</th>
+          <th style="padding: 10px;">Product</th>
+          <th style="padding: 10px;">Vendor</th>
+          <th style="padding: 10px;">Cost/Unit</th>
+          <th style="padding: 10px;">Prev Price</th>
+          <th style="padding: 10px;">Trend</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in history %}
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td style="padding: 10px;">{{ row.purchase_date }}</td>
+          <td style="padding: 10px; font-weight: 600;">{{ row.product_name }}</td>
+          <td style="padding: 10px;">{{ row.vendor_name }}</td>
+          <td style="padding: 10px;">₹{{ row.unit_cost_price }}</td>
+          <td style="padding: 10px;">{% if row.previous_unit_price is not none %}₹{{ row.previous_unit_price }}{% else %}—{% endif %}</td>
+          <td style="padding: 10px; font-weight: 700; color: {% if row.price_trend == 'hike' %}var(--hike){% elif row.price_trend == 'drop' %}var(--drop){% else %}var(--stable){% endif %};">
+            {% if row.price_trend == 'hike' %}↑ Hike{% elif row.price_trend == 'drop' %}↓ Drop{% else %}→ Stable{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="padding: 16px; text-align: center; color: var(--text-muted);">No price history found for the selected filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

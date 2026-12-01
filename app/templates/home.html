@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Home — ShopPrice{% endblock %}
+{% block content %}
+<section aria-label="Product lookup">
+  <form method="get" action="/" style="display: flex; gap: 10px; margin-bottom: 16px;">
+    <input
+      type="search"
+      name="q"
+      value="{{ q }}"
+      placeholder="Search product name..."
+      aria-label="Search product name"
+      style="flex: 1; min-height: 48px; padding: 10px 14px; font-size: 1.05rem; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface);"
+    >
+    {% if selected_category %}
+    <input type="hidden" name="category" value="{{ selected_category }}">
+    {% endif %}
+    <button type="submit" style="min-height: 48px; padding: 0 20px; background: var(--primary); color: #fff; font-weight: 700; font-size: 1rem; border: none; border-radius: var(--radius); cursor: pointer;">
+      Search
+    </button>
+  </form>
+
+  {% if categories %}
+  <div role="navigation" aria-label="Category filter" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px;">
+    <a href="/{% if q %}?q={{ q | urlencode }}{% endif %}" style="min-height: 40px; padding: 8px 14px; border-radius: 999px; text-decoration: none; font-weight: 600; border: 2px solid var(--primary); {% if not selected_category %}background: var(--primary); color: #fff;{% else %}background: var(--surface); color: var(--primary);{% endif %}">
+      All
+    </a>
+    {% for cat in categories %}
+    <a href="/?category={{ cat | urlencode }}{% if q %}&q={{ q | urlencode }}{% endif %}" style="min-height: 40px; padding: 8px 14px; border-radius: 999px; text-decoration: none; font-weight: 600; border: 2px solid var(--primary); {% if selected_category == cat %}background: var(--primary); color: #fff;{% else %}background: var(--surface); color: var(--primary);{% endif %}">
+      {{ cat }}
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if load_error %}
+  <p role="alert" style="padding: 24px; text-align: center; background: #FEE2E2; color: #991B1B; border-radius: var(--radius); font-weight: 600;">
+    Unable to load prices right now. Please try again shortly.
+  </p>
+  {% elif products %}
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px;">
+    {% for item in products %}
+    <article style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column;">
+      {% if item.image_url %}
+      <img src="{{ item.image_url }}" alt="{{ item.name }}" style="width: 100%; height: 150px; object-fit: cover;">
+      {% else %}
+      <div style="width: 100%; height: 110px; background: #E8F0EC; display: flex; align-items: center; justify-content: center; color: var(--primary); font-weight: 700; font-size: 1.5rem;">
+        {{ item.name[:2] | upper }}
+      </div>
+      {% endif %}
+
+      <div style="padding: 16px; display: flex; flex-direction: column; gap: 8px;">
+        <span style="align-self: flex-start; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; background: #E8F0EC; color: var(--primary); padding: 3px 8px; border-radius: 6px;">
+          {{ item.category }}
+        </span>
+        <h2 style="font-size: 1.25rem; font-weight: 700;">{{ item.name }}</h2>
+        <p style="font-size: 1.4rem; font-weight: 800; color: var(--primary);">
+          ₹{{ item.selling_price }} <span style="font-size: 0.95rem; font-weight: 600; color: var(--text-muted);">/ {{ item.unit_type }}</span>
+        </p>
+
+        {% if item.sub_prices %}
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); text-align: center;">
+          <div>
+            <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">500</div>
+            <div style="font-weight: 700;">₹{{ item.sub_prices["500"] }}</div>
+          </div>
+          <div>
+            <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">250</div>
+            <div style="font-weight: 700;">₹{{ item.sub_prices["250"] }}</div>
+          </div>
+          <div>
+            <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">100</div>
+            <div style="font-weight: 700;">₹{{ item.sub_prices["100"] }}</div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p style="padding: 24px; text-align: center; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); color: var(--text-muted);">
+    No products found. Add items from the <strong>Admin</strong> page.
+  </p>
+  {% endif %}
+</section>
+{% endblock %}

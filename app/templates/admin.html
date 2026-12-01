@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Admin — ShopPrice{% endblock %}
+{% block content %}
+<section aria-label="Bulk Purchase Logger">
+  <h2 style="margin-bottom: 14px;">Log Vendor Purchase</h2>
+  {% if error %}
+  <div role="alert" style="background: #FEE2E2; color: #991B1B; padding: 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 600;">
+    {{ error }}
+  </div>
+  {% endif %}
+  <form method="post" action="/admin/log" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; background: var(--surface); padding: 18px; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 24px;">
+    <input type="hidden" id="price_mode" name="price_mode" value="margin">
+    <div>
+      <label for="purchase_date" style="font-weight: 600; display: block;">Date</label>
+      <input id="purchase_date" name="purchase_date" type="date" value="{{ today }}" required style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div>
+      <label for="product_name" style="font-weight: 600; display: block;">Product Name</label>
+      <input id="product_name" name="product_name" type="text" required placeholder="e.g. Toor Dal" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div>
+      <label for="category_id" style="font-weight: 600; display: block;">Category</label>
+      <select id="category_id" name="category_id" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
+        <option value="">-- Select --</option>
+        {% for cat in categories %}
+        <option value="{{ cat.id }}">{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="vendor_name" style="font-weight: 600; display: block;">Vendor Name</label>
+      <input id="vendor_name" name="vendor_name" type="text" required placeholder="e.g. Mahavir Traders" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div>
+      <label for="bulk_format" style="font-weight: 600; display: block;">Bulk Format</label>
+      <select id="bulk_format" name="bulk_format" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
+        <option value="bag">Bag</option>
+        <option value="box">Box</option>
+        <option value="sheets">Sheets</option>
+        <option value="pieces">Pieces</option>
+      </select>
+    </div>
+    <div>
+      <label for="vendor_bulk_price" style="font-weight: 600; display: block;">Vendor Bulk Price (₹)</label>
+      <input id="vendor_bulk_price" name="vendor_bulk_price" type="number" step="0.01" min="0" required oninput="recalcFromCost()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div>
+      <label for="quantity_per_bulk" style="font-weight: 600; display: block;">Qty per Bulk</label>
+      <input id="quantity_per_bulk" name="quantity_per_bulk" type="number" step="0.001" min="0.001" required oninput="recalcFromCost()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div>
+      <label for="unit_type" style="font-weight: 600; display: block;">Unit</label>
+      <select id="unit_type" name="unit_type" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
+        <option value="kg">kg</option>
+        <option value="L">L</option>
+        <option value="piece">piece</option>
+        <option value="sheet">sheet</option>
+      </select>
+    </div>
+    <div>
+      <label for="unit_cost_display" style="font-weight: 600; display: block;">Cost / Unit (₹)</label>
+      <input id="unit_cost_display" type="text" readonly placeholder="Auto" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #F3F4F6;">
+    </div>
+    <div>
+      <label for="margin_percent" style="font-weight: 600; display: block;">Margin (%)</label>
+      <input id="margin_percent" name="margin_percent" type="number" step="0.01" value="10" oninput="recalcSelling()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div>
+      <label for="selling_price_per_unit" style="font-weight: 600; display: block;">Selling Price / Unit (₹)</label>
+      <input id="selling_price_per_unit" name="selling_price_per_unit" type="number" step="0.01" min="0" oninput="recalcMargin()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div style="display: flex; align-items: flex-end;">
+      <button type="submit" style="width: 100%; min-height: 48px; background: var(--primary); color: #fff; font-weight: 700; font-size: 1rem; border: none; border-radius: 8px; cursor: pointer;">
+        Save Purchase
+      </button>
+    </div>
+  </form>
+</section>
+
+<section aria-label="Category Manager" style="margin-bottom: 24px;">
+  <h2 style="margin-bottom: 10px;">Categories</h2>
+  <form method="post" action="/admin/categories" style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 12px;">
+    <div style="flex: 1;">
+      <label for="new_category_name" style="font-weight: 600; display: block;">New Category</label>
+      <input id="new_category_name" name="name" type="text" required placeholder="New category name..." style="width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <button type="submit" style="min-height: 48px; padding: 0 18px; background: var(--primary); color: #fff; font-weight: 700; border: none; border-radius: 8px; cursor: pointer;">Add</button>
+  </form>
+  <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+    {% for cat in categories %}
+    <form method="post" action="/admin/categories/{{ cat.id }}/delete" style="display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px;">
+      <span>{{ cat.name }}</span>
+      <button type="submit" aria-label="Remove {{ cat.name }}" style="background: none; border: none; color: var(--hike); font-weight: 700; cursor: pointer;">✕</button>
+    </form>
+    {% endfor %}
+  </div>
+</section>
+
+<section aria-label="Purchase Logs">
+  <h2 style="margin-bottom: 10px;">Purchase Logs</h2>
+  <form method="get" action="/admin" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 14px;">
+    <div>
+      <label for="filter_date" style="font-weight: 600; display: block; font-size: 0.85rem;">Date</label>
+      <input id="filter_date" name="filter_date" type="date" value="{{ filter_date }}" style="min-height: 44px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div>
+      <label for="filter_product" style="font-weight: 600; display: block; font-size: 0.85rem;">Product</label>
+      <input id="filter_product" name="filter_product" type="search" value="{{ filter_product }}" placeholder="Filter product..." style="min-height: 44px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div>
+      <label for="filter_vendor" style="font-weight: 600; display: block; font-size: 0.85rem;">Vendor</label>
+      <input id="filter_vendor" name="filter_vendor" type="search" value="{{ filter_vendor }}" placeholder="Filter vendor..." style="min-height: 44px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <button type="submit" style="min-height: 44px; padding: 0 16px; background: var(--primary); color: #fff; font-weight: 600; border: none; border-radius: 8px; cursor: pointer;">Filter</button>
+  </form>
+
+  <div style="overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);">
+    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border); background: #F3F4F6;">
+          <th style="padding: 10px;">Date</th>
+          <th style="padding: 10px;">Product</th>
+          <th style="padding: 10px;">Vendor</th>
+          <th style="padding: 10px;">Cost/Unit</th>
+          <th style="padding: 10px;">Prev Price</th>
+          <th style="padding: 10px;">Trend</th>
+          <th style="padding: 10px;">Selling</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td style="padding: 10px;">{{ log.purchase_date }}</td>
+          <td style="padding: 10px; font-weight: 600;">{{ log.product_name }}</td>
+          <td style="padding: 10px;">{{ log.vendor_name }}</td>
+          <td style="padding: 10px;">₹{{ log.unit_cost_price }}</td>
+          <td style="padding: 10px;">{% if log.previous_unit_price is not none %}₹{{ log.previous_unit_price }}{% else %}—{% endif %}</td>
+          <td style="padding: 10px; font-weight: 700; color: {% if log.price_trend == 'hike' %}var(--hike){% elif log.price_trend == 'drop' %}var(--drop){% else %}var(--stable){% endif %};">
+            {% if log.price_trend == 'hike' %}↑ Hike{% elif log.price_trend == 'drop' %}↓ Drop{% else %}→ Stable{% endif %}
+          </td>
+          <td style="padding: 10px; font-weight: 700;">₹{{ log.selling_price_per_unit }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="padding: 16px; text-align: center; color: var(--text-muted);">No purchase logs yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+function getCost() {
+  const bulk = parseFloat(document.getElementById("vendor_bulk_price").value || "0");
+  const qty = parseFloat(document.getElementById("quantity_per_bulk").value || "0");
+  return qty > 0 ? Math.round((bulk / qty) * 100) / 100 : 0;
+}
+function recalcFromCost() {
+  const cost = getCost();
+  document.getElementById("unit_cost_display").value = cost > 0 ? cost.toFixed(2) : "";
+  recalcSelling();
+}
+function recalcSelling() {
+  document.getElementById("price_mode").value = "margin";
+  const cost = getCost();
+  const margin = parseFloat(document.getElementById("margin_percent").value || "0");
+  if (cost > 0) {
+    document.getElementById("selling_price_per_unit").value = (cost * (1 + margin / 100)).toFixed(2);
+  }
+}
+function recalcMargin() {
+  document.getElementById("price_mode").value = "selling";
+  const cost = getCost();
+  const selling = parseFloat(document.getElementById("selling_price_per_unit").value || "0");
+  if (cost > 0) {
+    document.getElementById("margin_percent").value = (((selling - cost) / cost) * 100).toFixed(2);
+  }
+}
+</script>
+{% endblock %}
