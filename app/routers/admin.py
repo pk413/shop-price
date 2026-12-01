@@ -1,0 +1,282 @@
+"""Admin router: bulk purchase logger, category manager, and filterable logs."""
+
+import logging
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from typing import Optional
+
+from fastapi import APIRouter, Form, Query, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+
+from app.db import get_supabase_client
+from app.routers.auth import _is_cross_site, get_current_user
+from app.services.pricing import (
+    calculate_margin_from_selling,
+    calculate_selling_from_margin,
+    calculate_unit_cost,
+    determine_price_trend,
+)
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/admin")
+BASE_DIR = Path(__file__).resolve().parent.parent
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+
+
+def _get_authed_client(user_id: str):
+    """Return backend Supabase client for authenticated admin operations."""
+    return get_supabase_client(use_service_role=True) or get_supabase_client(use_service_role=False)
+
+
+def _load_admin_context(
+    user_id: str,
+    filter_date: Optional[str] = None,
+    filter_product: Optional[str] = None,
+    filter_vendor: Optional[str] = None,
+    error: Optional[str] = None,
+) -> dict:
+    client = _get_authed_client(user_id)
+    categories, logs = [], []
+    if client is not None:
+        try:
+            cat_res = (
+                client.table("categories")
+                .select("id, name")
+                .eq("user_id", user_id)
+                .order("name")
+                .execute()
+            )
+            categories = cat_res.data or []
+
+            prod_res = (
+                client.table("products")
+                .select("id, name, unit_type")
+                .eq("user_id", user_id)
+                .execute()
+            )
+            prod_map = {p["id"]: p["name"] for p in (prod_res.data or [])}
+
+            prod_filter = (filter_product or "").strip().lower()
+            matching_ids = [
+                pid for pid, pname in prod_map.items() if not prod_filter or prod_filter in pname.lower()
+            ]
+
+            if not prod_filter or matching_ids:
+                log_query = (
+                    client.table("purchase_logs")
+                    .select(
+                        "purchase_date, id, product_id, vendor_name, bulk_format, "
+                        "vendor_bulk_price, quantity_per_bulk, unit_cost_price, "
+                        "margin_percent, selling_price_per_unit, previous_unit_price, price_trend"
+                    )
+                    .eq("user_id", user_id)
+                )
+                if prod_filter:
+                    log_query = log_query.in_("product_id", matching_ids)
+                if filter_date:
+                    log_query = log_query.eq("purchase_date", filter_date)
+                if filter_vendor:
+                    log_query = log_query.ilike("vendor_name", f"%{filter_vendor.strip()}%")
+                log_res = log_query.order("purchase_date", desc=True).limit(100).execute()
+
+                for row in log_res.data or []:
+                    pname = prod_map.get(row["product_id"], "Unknown")
+                    logs.append({**row, "product_name": pname})
+        except Exception as exc:
+            logger.warning("Failed to load admin data: %s", exc)
+
+    return {
+        "active_page": "admin",
+        "today": date.today().isoformat(),
+        "categories": categories,
+        "logs": logs,
+        "filter_date": filter_date or "",
+        "filter_product": filter_product or "",
+        "filter_vendor": filter_vendor or "",
+        "error": error,
+    }
+
+
+@router.get("", response_class=HTMLResponse)
+def admin_page(
+    request: Request,
+    filter_date: Optional[str] = Query(default=None),
+    filter_product: Optional[str] = Query(default=None, max_length=100),
+    filter_vendor: Optional[str] = Query(default=None, max_length=100),
+):
+    """Render the Admin page with purchase form, category manager, and filtered logs."""
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+
+    ctx = _load_admin_context(
+        user["id"],
+        filter_date=filter_date,
+        filter_product=filter_product,
+        filter_vendor=filter_vendor,
+    )
+    return templates.TemplateResponse(request, "admin.html", ctx)
+
+
+@router.post("/categories")
+def add_category(request: Request, name: str = Form(...)):
+    """Add a new product category."""
+    if _is_cross_site(request):
+        return RedirectResponse(url="/admin", status_code=403)
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+
+    clean_name = name.strip()
+    client = _get_authed_client(user["id"])
+    if client is not None and clean_name:
+        try:
+            client.table("categories").insert({"name": clean_name, "user_id": user["id"]}).execute()
+        except Exception as exc:
+            logger.warning("Failed to add category: %s", exc)
+            ctx = _load_admin_context(user["id"], error="Could not add category.")
+            return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
+    return RedirectResponse(url="/admin", status_code=303)
+
+
+@router.post("/categories/{cat_id}/delete")
+def delete_category(request: Request, cat_id: str):
+    """Delete a product category."""
+    if _is_cross_site(request):
+        return RedirectResponse(url="/admin", status_code=403)
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+
+    client = _get_authed_client(user["id"])
+    if client is not None:
+        try:
+            client.table("categories").delete().eq("id", cat_id).eq("user_id", user["id"]).execute()
+        except Exception as exc:
+            logger.warning("Failed to delete category: %s", exc)
+            ctx = _load_admin_context(user["id"], error="Could not delete category.")
+            return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
+    return RedirectResponse(url="/admin", status_code=303)
+
+
+@router.post("/log")
+def log_purchase(
+    request: Request,
+    purchase_date: str = Form(...),
+    product_name: str = Form(...),
+    category_id: Optional[str] = Form(default=None),
+    image_url: Optional[str] = Form(default=""),
+    vendor_name: str = Form(...),
+    bulk_format: str = Form(...),
+    vendor_bulk_price: str = Form(...),
+    quantity_per_bulk: str = Form(...),
+    unit_type: str = Form(default="kg"),
+    margin_percent: Optional[str] = Form(default=None),
+    selling_price_per_unit: Optional[str] = Form(default=None),
+    price_mode: str = Form(default="margin"),
+):
+    """Log a bulk vendor purchase and compute unit cost, margin, and price trend."""
+    if _is_cross_site(request):
+        return RedirectResponse(url="/admin", status_code=403)
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+
+    try:
+        bulk_price = Decimal(vendor_bulk_price)
+        qty = Decimal(quantity_per_bulk)
+        unit_cost = calculate_unit_cost(bulk_price, qty)
+        if price_mode == "selling" and selling_price_per_unit and unit_cost > 0:
+            selling = Decimal(selling_price_per_unit)
+            margin = calculate_margin_from_selling(unit_cost, selling)
+        else:
+            margin = Decimal(margin_percent or "0")
+            selling = calculate_selling_from_margin(unit_cost, margin)
+    except (InvalidOperation, ValueError) as exc:
+        ctx = _load_admin_context(user["id"], error=f"Invalid price or quantity: {exc}")
+        return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
+
+    client = _get_authed_client(user["id"])
+    if client is not None:
+        try:
+            if category_id:
+                cat_check = (
+                    client.table("categories")
+                    .select("id")
+                    .eq("id", category_id)
+                    .eq("user_id", user["id"])
+                    .limit(1)
+                    .execute()
+                )
+                if not cat_check.data:
+                    ctx = _load_admin_context(user["id"], error="Selected category not found.")
+                    return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
+
+            clean_prod = product_name.strip()
+            all_prods = (
+                client.table("products")
+                .select("id, name")
+                .eq("user_id", user["id"])
+                .execute()
+            )
+            matched = next(
+                (p for p in (all_prods.data or []) if p["name"].strip().lower() == clean_prod.lower()),
+                None,
+            )
+            if matched:
+                product_id = matched["id"]
+            else:
+                prod_insert = (
+                    client.table("products")
+                    .insert(
+                        {
+                            "name": clean_prod,
+                            "category_id": category_id or None,
+                            "image_url": (image_url or "").strip() or None,
+                            "unit_type": unit_type.strip() or "kg",
+                            "is_weight_based": unit_type in ("kg", "g", "L", "ml"),
+                            "user_id": user["id"],
+                        }
+                    )
+                    .execute()
+                )
+                product_id = prod_insert.data[0]["id"]
+
+            prev_res = (
+                client.table("purchase_logs")
+                .select("unit_cost_price")
+                .eq("product_id", product_id)
+                .eq("user_id", user["id"])
+                .order("purchase_date", desc=True)
+                .limit(1)
+                .execute()
+            )
+            prev_price = (
+                Decimal(str(prev_res.data[0]["unit_cost_price"])) if prev_res.data else None
+            )
+            trend = determine_price_trend(unit_cost, prev_price)
+
+            client.table("purchase_logs").insert(
+                {
+                    "purchase_date": purchase_date,
+                    "product_id": product_id,
+                    "vendor_name": vendor_name.strip(),
+                    "bulk_format": bulk_format,
+                    "vendor_bulk_price": float(bulk_price),
+                    "quantity_per_bulk": float(qty),
+                    "unit_cost_price": float(unit_cost),
+                    "margin_percent": float(margin),
+                    "selling_price_per_unit": float(selling),
+                    "previous_unit_price": float(prev_price) if prev_price is not None else None,
+                    "price_trend": trend,
+                    "user_id": user["id"],
+                }
+            ).execute()
+        except Exception as exc:
+            logger.warning("Failed to log purchase: %s", exc)
+            ctx = _load_admin_context(user["id"], error="Failed to save purchase log. Please try again.")
+            return templates.TemplateResponse(request, "admin.html", ctx, status_code=500)
+
+    return RedirectResponse(url="/admin", status_code=303)

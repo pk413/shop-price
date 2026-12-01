@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.config import get_settings
-from app.routers import auth, home
+from app.routers import admin, auth, home
 from app.services.keepalive import start_keepalive, stop_keepalive
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -30,6 +30,7 @@ app = FastAPI(title="ShopPrice", version="0.1.0", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 app.include_router(auth.router)
 app.include_router(home.router)
+app.include_router(admin.router)
 
 
 @app.get("/health")
