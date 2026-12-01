@@ -251,7 +251,11 @@ def log_purchase(
             margin = Decimal(margin_percent or "0")
             selling = calculate_selling_from_margin(unit_cost, margin)
     except (InvalidOperation, ValueError) as exc:
-        ctx = _load_admin_context(user["id"], error=f"Invalid price or quantity: {exc}")
+        ctx = _load_admin_context(
+            user["id"],
+            access_token=request.cookies.get(SESSION_COOKIE),
+            error=f"Invalid price or quantity: {exc}",
+        )
         return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
 
     token = request.cookies.get(SESSION_COOKIE)
@@ -268,7 +272,9 @@ def log_purchase(
                     .execute()
                 )
                 if not cat_check.data:
-                    ctx = _load_admin_context(user["id"], error="Selected category not found.")
+                    ctx = _load_admin_context(
+                        user["id"], access_token=token, error="Selected category not found."
+                    )
                     return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
 
             clean_prod = product_name.strip()
@@ -333,7 +339,9 @@ def log_purchase(
             ).execute()
         except Exception as exc:
             logger.warning("Failed to log purchase: %s", exc)
-            ctx = _load_admin_context(user["id"], error="Failed to save purchase log. Please try again.")
+            ctx = _load_admin_context(
+                user["id"], access_token=token, error="Failed to save purchase log. Please try again."
+            )
             return templates.TemplateResponse(request, "admin.html", ctx, status_code=500)
 
     return RedirectResponse(url="/admin", status_code=303)
