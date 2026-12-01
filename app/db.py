@@ -20,4 +20,5 @@ def get_supabase_client(
     client = create_client(settings.supabase_url, key)
     if access_token and not use_service_role:
         client.postgrest.auth(access_token)
+        client.postgrest.session.headers["authorization"] = f"Bearer {access_token}"
     return client
