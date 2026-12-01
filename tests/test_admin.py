@@ -29,3 +29,5 @@ def test_admin_renders_for_authenticated_user():
     assert "Purchase Logs" in res.text
     assert "Product Classification" in res.text
     assert "Number of Sheets Purchased" in res.text
+    assert "Bidirectional Margin" in res.text
+    assert "Save Product Data" in res.text

@@ -8,7 +8,7 @@
     {{ error }}
   </div>
   {% endif %}
-  <form method="post" action="/admin/log" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; background: var(--surface); padding: 18px; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 24px;">
+  <form method="post" action="/admin/log" enctype="multipart/form-data" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; background: var(--surface); padding: 18px; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 24px;">
     <input type="hidden" id="price_mode" name="price_mode" value="margin">
     <div>
       <label for="purchase_date" style="font-weight: 600; display: block;">Date</label>
@@ -76,17 +76,28 @@
       <label for="unit_cost_display" style="font-weight: 600; display: block;">Cost / Unit (₹)</label>
       <input id="unit_cost_display" type="text" readonly placeholder="Auto" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #F3F4F6;">
     </div>
-    <div>
-      <label for="margin_percent" style="font-weight: 600; display: block;">Margin (%)</label>
-      <input id="margin_percent" name="margin_percent" type="number" step="0.01" value="10" oninput="recalcSelling()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+    <div style="grid-column: 1 / -1; background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 10px; padding: 14px;">
+      <div style="font-weight: 700; color: #15803D; margin-bottom: 10px;">Bidirectional Margin &amp; Selling Price</div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+        <div>
+          <label for="margin_percent" style="font-weight: 600; display: block;">Profit Margin (%) ↔</label>
+          <input id="margin_percent" name="margin_percent" type="number" step="0.01" value="15.00" oninput="recalcSelling()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
+          <small style="color: var(--text-muted);">Adjusting Margin % auto-updates Selling Price</small>
+        </div>
+        <div>
+          <label for="selling_price_per_unit" style="font-weight: 600; display: block;">Selling Price per Unit (₹) ↔</label>
+          <input id="selling_price_per_unit" name="selling_price_per_unit" type="number" step="0.01" min="0" placeholder="e.g. 136.47" oninput="recalcMargin()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
+          <small style="color: var(--text-muted);">Adjusting Selling Price auto-recalculates Margin %</small>
+        </div>
+      </div>
     </div>
-    <div>
-      <label for="selling_price_per_unit" style="font-weight: 600; display: block;">Selling Price / Unit (₹)</label>
-      <input id="selling_price_per_unit" name="selling_price_per_unit" type="number" step="0.01" min="0" oninput="recalcMargin()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+    <div style="grid-column: 1 / -1;">
+      <label for="product_image" style="font-weight: 600; display: block; margin-bottom: 6px;">Product Image (Upload or Camera Capture)</label>
+      <input id="product_image" name="product_image" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" style="width: 100%; min-height: 48px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
     </div>
-    <div style="display: flex; align-items: flex-end;">
-      <button type="submit" style="width: 100%; min-height: 48px; background: var(--primary); color: #fff; font-weight: 700; font-size: 1rem; border: none; border-radius: 8px; cursor: pointer;">
-        Save Purchase
+    <div style="grid-column: 1 / -1;">
+      <button type="submit" style="width: 100%; min-height: 50px; background: var(--primary); color: #fff; font-weight: 700; font-size: 1.05rem; border: none; border-radius: 8px; cursor: pointer;">
+        Save Product Data
       </button>
     </div>
   </form>
