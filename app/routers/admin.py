@@ -227,7 +227,9 @@ def log_purchase(
     vendor_name: str = Form(...),
     bulk_format: str = Form(...),
     vendor_bulk_price: str = Form(...),
-    quantity_per_bulk: str = Form(...),
+    quantity_per_bulk: Optional[str] = Form(default=None),
+    num_sheets: Optional[str] = Form(default=None),
+    items_per_sheet: Optional[str] = Form(default=None),
     unit_type: str = Form(default="kg"),
     margin_percent: Optional[str] = Form(default=None),
     selling_price_per_unit: Optional[str] = Form(default=None),
@@ -242,7 +244,16 @@ def log_purchase(
 
     try:
         bulk_price = Decimal(vendor_bulk_price)
-        qty = Decimal(quantity_per_bulk)
+        if bulk_format == "sheets" and (num_sheets or items_per_sheet):
+            if not (num_sheets and items_per_sheet):
+                raise ValueError("Both Number of Sheets and Items per Sheet are required.")
+            sheets_int = int(num_sheets)
+            per_sheet_int = int(items_per_sheet)
+            if sheets_int <= 0 or per_sheet_int <= 0:
+                raise ValueError("Sheet counts must be positive integers.")
+            qty = Decimal(sheets_int * per_sheet_int)
+        else:
+            qty = Decimal(quantity_per_bulk or "0")
         unit_cost = calculate_unit_cost(bulk_price, qty)
         if price_mode == "selling" and selling_price_per_unit and unit_cost > 0:
             selling = Decimal(selling_price_per_unit)
