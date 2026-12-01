@@ -24,9 +24,9 @@
   </main>
 
   <nav class="bottom-nav" aria-label="Main navigation">
-    <a href="/" class="{% if active_page == 'home' %}active{% endif %}">Home</a>
-    <a href="/admin" class="{% if active_page == 'admin' %}active{% endif %}">Admin</a>
-    <a href="/metrics" class="{% if active_page == 'metrics' %}active{% endif %}">Metrics</a>
+    <a href="/" class="{% if active_page == 'home' %}active{% endif %}">Home{% if active_page == 'home' %}<span class="nav-dot" aria-hidden="true"></span>{% endif %}</a>
+    <a href="/admin" class="{% if active_page == 'admin' %}active{% endif %}">Admin{% if active_page == 'admin' %}<span class="nav-dot" aria-hidden="true"></span>{% endif %}</a>
+    <a href="/metrics" class="{% if active_page == 'metrics' %}active{% endif %}">Metrics{% if active_page == 'metrics' %}<span class="nav-dot" aria-hidden="true"></span>{% endif %}</a>
   </nav>
 
   <script src="/static/js/app.js"></script>
