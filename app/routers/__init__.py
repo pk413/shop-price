@@ -1,0 +1,1 @@
+"""ShopPrice FastAPI routers package."""

@@ -1,0 +1,50 @@
+"""Tests for Issue #4: Supabase Auth routes & session cookie security."""
+
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+from fastapi.testclient import TestClient
+from app.main import app
+
+client = TestClient(app)
+
+
+def test_login_page_renders():
+    res = client.get("/login")
+    assert res.status_code == 200
+    assert "Store Owner Sign In" in res.text
+
+
+def test_login_rejects_invalid_email():
+    res = client.post("/login", data={"email": "not-an-email", "password": "password123"})
+    assert res.status_code == 400
+    assert "valid email" in res.text.lower()
+
+
+def test_register_rejects_short_password():
+    res = client.post("/register", data={"email": "owner@shop.com", "password": "short"})
+    assert res.status_code == 400
+    assert "at least 8 characters" in res.text.lower()
+
+
+def test_login_sets_httponly_cookie_on_success():
+    mock_client = MagicMock()
+    mock_client.auth.sign_in_with_password.return_value = SimpleNamespace(
+        session=SimpleNamespace(access_token="jwt-token-123")
+    )
+    with patch("app.routers.auth.get_supabase_client", return_value=mock_client):
+        res = client.post(
+            "/login",
+            data={"email": "owner@shop.com", "password": "password123"},
+            follow_redirects=False,
+        )
+    assert res.status_code == 303
+    assert res.headers["location"] == "/admin"
+    assert "shopprice_access_token=jwt-token-123" in res.headers.get("set-cookie", "")
+    assert "httponly" in res.headers.get("set-cookie", "").lower()
+
+
+def test_logout_clears_cookie():
+    res = client.post("/logout", follow_redirects=False)
+    assert res.status_code == 303
+    assert res.headers["location"] == "/"
