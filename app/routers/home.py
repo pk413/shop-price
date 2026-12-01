@@ -23,11 +23,7 @@ def _fetch_home_data(
     q: Optional[str], category: Optional[str], access_token: Optional[str] = None
 ) -> tuple[list[dict], list[str], bool]:
     """Fetch products with latest selling price and active categories from Supabase."""
-    client = (
-        (get_supabase_client(use_service_role=False, access_token=access_token) if access_token else None)
-        or get_supabase_client(use_service_role=True)
-        or get_supabase_client(use_service_role=False)
-    )
+    client = get_supabase_client(use_service_role=False, access_token=access_token)
     if client is None:
         return [], [], False
 
@@ -60,6 +56,8 @@ def _fetch_home_data(
                     latest_price[pid] = Decimal(str(row["selling_price_per_unit"]))
     except Exception as exc:
         logger.warning("Failed to fetch home catalog: %s", exc)
+        if access_token:
+            return _fetch_home_data(q=q, category=category, access_token=None)
         return [], [], True
 
     active_categories = sorted(
