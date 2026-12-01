@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.config import get_settings
-from app.routers import auth
+from app.routers import auth, home
 from app.services.keepalive import start_keepalive, stop_keepalive
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -29,6 +29,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="ShopPrice", version="0.1.0", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 app.include_router(auth.router)
+app.include_router(home.router)
 
 
 @app.get("/health")
@@ -41,12 +42,6 @@ async def health_check() -> dict:
         "env": settings.app_env,
         "supabase_configured": bool(settings.supabase_url and settings.supabase_anon_key),
     }
-
-
-@app.get("/", response_class=HTMLResponse)
-async def home(request: Request) -> HTMLResponse:
-    """Render the Home page shell."""
-    return templates.TemplateResponse(request, "base.html", {"active_page": "home"})
 
 
 @app.get("/offline", response_class=HTMLResponse)
