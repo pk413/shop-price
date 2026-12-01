@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from app.db import get_supabase_client
-from app.routers.auth import _is_cross_site, get_current_user
+from app.routers.auth import SESSION_COOKIE, _is_cross_site, get_current_user
 from app.services.pricing import (
     calculate_margin_from_selling,
     calculate_selling_from_margin,
@@ -27,19 +27,24 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 
-def _get_authed_client(user_id: str):
-    """Return backend Supabase client for authenticated admin operations."""
+def _get_authed_client(user_id: str, access_token: Optional[str] = None):
+    """Return backend Supabase client authenticated with the user's JWT for RLS."""
+    if access_token:
+        client = get_supabase_client(use_service_role=False, access_token=access_token)
+        if client is not None:
+            return client
     return get_supabase_client(use_service_role=True) or get_supabase_client(use_service_role=False)
 
 
 def _load_admin_context(
     user_id: str,
+    access_token: Optional[str] = None,
     filter_date: Optional[str] = None,
     filter_product: Optional[str] = None,
     filter_vendor: Optional[str] = None,
     error: Optional[str] = None,
 ) -> dict:
-    client = _get_authed_client(user_id)
+    client = _get_authed_client(user_id, access_token=access_token)
     categories, logs = [], []
     if client is not None:
         try:
@@ -115,6 +120,7 @@ def admin_page(
 
     ctx = _load_admin_context(
         user["id"],
+        access_token=request.cookies.get(SESSION_COOKIE),
         filter_date=filter_date,
         filter_product=filter_product,
         filter_vendor=filter_vendor,
@@ -136,6 +142,7 @@ def export_logs_csv(
 
     ctx = _load_admin_context(
         user["id"],
+        access_token=request.cookies.get(SESSION_COOKIE),
         filter_date=filter_date,
         filter_product=filter_product,
         filter_vendor=filter_vendor,
@@ -177,13 +184,14 @@ def add_category(request: Request, name: str = Form(...)):
         return RedirectResponse(url="/login", status_code=303)
 
     clean_name = name.strip()
-    client = _get_authed_client(user["id"])
+    token = request.cookies.get(SESSION_COOKIE)
+    client = _get_authed_client(user["id"], access_token=token)
     if client is not None and clean_name:
         try:
             client.table("categories").insert({"name": clean_name, "user_id": user["id"]}).execute()
         except Exception as exc:
             logger.warning("Failed to add category: %s", exc)
-            ctx = _load_admin_context(user["id"], error="Could not add category.")
+            ctx = _load_admin_context(user["id"], access_token=token, error="Could not add category.")
             return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
     return RedirectResponse(url="/admin", status_code=303)
 
@@ -197,13 +205,14 @@ def delete_category(request: Request, cat_id: str):
     if not user:
         return RedirectResponse(url="/login", status_code=303)
 
-    client = _get_authed_client(user["id"])
+    token = request.cookies.get(SESSION_COOKIE)
+    client = _get_authed_client(user["id"], access_token=token)
     if client is not None:
         try:
             client.table("categories").delete().eq("id", cat_id).eq("user_id", user["id"]).execute()
         except Exception as exc:
             logger.warning("Failed to delete category: %s", exc)
-            ctx = _load_admin_context(user["id"], error="Could not delete category.")
+            ctx = _load_admin_context(user["id"], access_token=token, error="Could not delete category.")
             return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
     return RedirectResponse(url="/admin", status_code=303)
 
@@ -245,7 +254,8 @@ def log_purchase(
         ctx = _load_admin_context(user["id"], error=f"Invalid price or quantity: {exc}")
         return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
 
-    client = _get_authed_client(user["id"])
+    token = request.cookies.get(SESSION_COOKIE)
+    client = _get_authed_client(user["id"], access_token=token)
     if client is not None:
         try:
             if category_id:
