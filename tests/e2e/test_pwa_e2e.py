@@ -1,5 +1,6 @@
 """Playwright E2E & PWA verification tests for ShopPrice."""
 
+import socket
 import subprocess
 import sys
 import time
@@ -10,23 +11,42 @@ import pytest
 playwright = pytest.importorskip("playwright.sync_api")
 
 
+def _get_free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
 @pytest.fixture(scope="module")
 def live_server():
+    port = _get_free_port()
+    url = f"http://127.0.0.1:{port}"
     proc = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8765"],
+        [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
-    for _ in range(30):
+    try:
+        ready = False
+        for _ in range(30):
+            if proc.poll() is not None:
+                pytest.fail(f"Server exited prematurely with code {proc.returncode}")
+            try:
+                with urllib.request.urlopen(f"{url}/health", timeout=1) as resp:
+                    if resp.status == 200:
+                        ready = True
+                        break
+            except Exception:
+                time.sleep(0.3)
+        if not ready:
+            pytest.fail("Server failed to become ready within timeout")
+        yield url
+    finally:
+        proc.terminate()
         try:
-            with urllib.request.urlopen("http://127.0.0.1:8765/health") as resp:
-                if resp.status == 200:
-                    break
-        except Exception:
-            time.sleep(0.3)
-    yield "http://127.0.0.1:8765"
-    proc.terminate()
-    proc.wait(timeout=5)
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
 
 
 def test_home_and_pwa_manifest_e2e(live_server):
