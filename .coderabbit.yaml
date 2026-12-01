@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+early_access: false
+reviews:
+  profile: "assertive"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_instructions:
+    - path: "app/**/*.py"
+      instructions: |
+        Enforce Python-only FastAPI best practices, strict input validation,
+        no AI slop, and never expose SUPABASE_SERVICE_ROLE_KEY or secrets.
+    - path: "supabase/migrations/**/*.sql"
+      instructions: |
+        Verify Row Level Security (RLS) is enabled on every table with
+        least-privilege policies (auth.uid() = user_id) and proper indexes.
+    - path: "app/templates/**/*.html"
+      instructions: |
+        Ensure no React/Node.js dependencies, clean Jinja2 + HTMX, and
+        elderly-friendly high-contrast accessible UI/UX.
+chat:
+  auto_reply: true
