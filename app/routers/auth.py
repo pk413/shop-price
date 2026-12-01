@@ -204,7 +204,12 @@ def register_submit(
     try:
         client.auth.sign_up({"email": clean_email, "password": password})
     except Exception as exc:
-        err_msg = str(exc) or "Could not create account. Please try again."
+        raw = str(exc)
+        err_msg = (
+            "Email limit reached. Please wait a few minutes or sign in if you already have an account."
+            if "rate limit" in raw.lower()
+            else (raw or "Could not create account. Please try again.")
+        )
         return templates.TemplateResponse(
             request,
             "auth.html",
