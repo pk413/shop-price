@@ -1,5 +1,7 @@
 """Admin router: bulk purchase logger, category manager, and filterable logs."""
 
+import csv
+import io
 import logging
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -7,7 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Form, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from app.db import get_supabase_client
@@ -118,6 +120,51 @@ def admin_page(
         filter_vendor=filter_vendor,
     )
     return templates.TemplateResponse(request, "admin.html", ctx)
+
+
+@router.get("/export")
+def export_logs_csv(
+    request: Request,
+    filter_date: Optional[str] = Query(default=None),
+    filter_product: Optional[str] = Query(default=None, max_length=100),
+    filter_vendor: Optional[str] = Query(default=None, max_length=100),
+):
+    """Export filtered purchase logs as a downloadable CSV file."""
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+
+    ctx = _load_admin_context(
+        user["id"],
+        filter_date=filter_date,
+        filter_product=filter_product,
+        filter_vendor=filter_vendor,
+    )
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        ["Date", "Product", "Vendor", "Bulk Format", "Bulk Price", "Qty", "Unit Cost", "Margin %", "Selling Price", "Trend"]
+    )
+    for log in ctx["logs"]:
+        writer.writerow(
+            [
+                log.get("purchase_date", ""),
+                log.get("product_name", ""),
+                log.get("vendor_name", ""),
+                log.get("bulk_format", ""),
+                log.get("vendor_bulk_price", ""),
+                log.get("quantity_per_bulk", ""),
+                log.get("unit_cost_price", ""),
+                log.get("margin_percent", ""),
+                log.get("selling_price_per_unit", ""),
+                log.get("price_trend", ""),
+            ]
+        )
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="shopprice_logs.csv"'},
+    )
 
 
 @router.post("/categories")
