@@ -10,8 +10,15 @@ def _round_currency(value: Decimal) -> Decimal:
     return value.quantize(CENT, rounding=ROUND_HALF_UP)
 
 
+def _require_finite(value: Decimal, name: str) -> None:
+    if not value.is_finite():
+        raise ValueError(f"{name} must be a finite number")
+
+
 def calculate_unit_cost(vendor_bulk_price: Decimal, quantity_per_bulk: Decimal) -> Decimal:
     """Compute cost per single unit of measurement from bulk purchase."""
+    _require_finite(vendor_bulk_price, "vendor_bulk_price")
+    _require_finite(quantity_per_bulk, "quantity_per_bulk")
     if vendor_bulk_price < 0:
         raise ValueError("vendor_bulk_price must be non-negative")
     if quantity_per_bulk <= 0:
@@ -21,14 +28,20 @@ def calculate_unit_cost(vendor_bulk_price: Decimal, quantity_per_bulk: Decimal) 
 
 def calculate_selling_from_margin(unit_cost: Decimal, margin_percent: Decimal) -> Decimal:
     """Compute selling price per unit given unit cost and margin percentage."""
+    _require_finite(unit_cost, "unit_cost")
+    _require_finite(margin_percent, "margin_percent")
     if unit_cost < 0:
         raise ValueError("unit_cost must be non-negative")
+    if margin_percent < Decimal("-100"):
+        raise ValueError("margin_percent must be at least -100")
     multiplier = Decimal("1") + (margin_percent / Decimal("100"))
     return _round_currency(unit_cost * multiplier)
 
 
 def calculate_margin_from_selling(unit_cost: Decimal, selling_price: Decimal) -> Decimal:
     """Compute margin percentage given unit cost and selling price."""
+    _require_finite(unit_cost, "unit_cost")
+    _require_finite(selling_price, "selling_price")
     if unit_cost <= 0:
         raise ValueError("unit_cost must be greater than zero to compute margin")
     if selling_price < 0:
@@ -41,6 +54,9 @@ def calculate_sub_prices(
     selling_price_per_unit: Decimal, is_weight_based: bool = True
 ) -> Dict[str, Decimal]:
     """Compute 500, 250, and 100 sub-unit prices for weight/volume items."""
+    _require_finite(selling_price_per_unit, "selling_price_per_unit")
+    if selling_price_per_unit < 0:
+        raise ValueError("selling_price_per_unit must be non-negative")
     if not is_weight_based:
         return {}
     return {
@@ -54,8 +70,10 @@ def determine_price_trend(
     current_price: Decimal, previous_price: Optional[Decimal]
 ) -> Literal["hike", "drop", "stable"]:
     """Compare current unit price against the last recorded price."""
+    _require_finite(current_price, "current_price")
     if previous_price is None:
         return "stable"
+    _require_finite(previous_price, "previous_price")
     if current_price > previous_price:
         return "hike"
     if current_price < previous_price:

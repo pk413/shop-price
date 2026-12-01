@@ -40,3 +40,15 @@ def test_determine_price_trend():
     assert determine_price_trend(Decimal("125.00"), Decimal("120.00")) == "hike"
     assert determine_price_trend(Decimal("115.00"), Decimal("120.00")) == "drop"
     assert determine_price_trend(Decimal("120.00"), Decimal("120.00")) == "stable"
+
+
+def test_pricing_validation_edge_cases():
+    with pytest.raises(ValueError):
+        calculate_unit_cost(Decimal("100"), Decimal("Infinity"))
+    with pytest.raises(ValueError):
+        calculate_unit_cost(Decimal("NaN"), Decimal("10"))
+    with pytest.raises(ValueError):
+        calculate_selling_from_margin(Decimal("100"), Decimal("-101"))
+    assert calculate_selling_from_margin(Decimal("100"), Decimal("-100")) == Decimal("0.00")
+    with pytest.raises(ValueError):
+        calculate_sub_prices(Decimal("-10"), is_weight_based=True)
