@@ -1,6 +1,5 @@
 """Supabase Authentication & HttpOnly session cookie management."""
 
-import re
 import threading
 import time
 from collections import defaultdict, deque
@@ -19,11 +18,21 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 SESSION_COOKIE = "shopprice_access_token"
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 RATE_LIMIT_MAX = 10
 RATE_LIMIT_WINDOW_SEC = 60
 _AUTH_ATTEMPTS: dict[str, deque[float]] = defaultdict(deque)
 _AUTH_LOCK = threading.Lock()
+
+
+def _normalize_email(email: str) -> str | None:
+    clean_email = email.strip().lower()
+    local, _, domain = clean_email.partition("@")
+    # The separating dot must have a character on each side. Scan without backtracking.
+    if not local or domain.find(".", 1, -1) == -1 or "@" in domain:
+        return None
+    if any(char.isspace() for char in clean_email):
+        return None
+    return clean_email
 
 
 def _is_rate_limited(client_ip: str) -> bool:
@@ -108,8 +117,8 @@ def login_submit(
             {"active_page": "login", "error": "Too many attempts. Please wait a minute and try again.", "message": None},
             status_code=429,
         )
-    clean_email = email.strip().lower()
-    if not EMAIL_RE.match(clean_email) or not password:
+    clean_email = _normalize_email(email)
+    if clean_email is None or not password:
         return templates.TemplateResponse(
             request,
             "auth.html",
@@ -172,8 +181,8 @@ def register_submit(
             {"active_page": "login", "error": "Too many attempts. Please wait a minute and try again.", "message": None},
             status_code=429,
         )
-    clean_email = email.strip().lower()
-    if not EMAIL_RE.match(clean_email):
+    clean_email = _normalize_email(email)
+    if clean_email is None:
         return templates.TemplateResponse(
             request,
             "auth.html",
