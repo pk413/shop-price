@@ -1,0 +1,66 @@
+name: PR Quality Gate
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-quality-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    name: Python-Only Guardrails, Lint, Unit & Playwright E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Block forbidden React, Node.js, and .env files
+        shell: bash
+        run: |
+          set -euo pipefail
+          forbidden=$(find . -path './.git' -prune -o \( \
+            -name 'package.json' -o \
+            -name 'package-lock.json' -o \
+            -name 'yarn.lock' -o \
+            -name 'pnpm-lock.yaml' -o \
+            -name 'node_modules' -o \
+            -name '*.jsx' -o \
+            -name '*.tsx' -o \
+            -name '.env' -o \
+            \( -name '.env.*' ! -name '.env.example' \) \
+          \) -print)
+          if [ -n "$forbidden" ]; then
+            echo "::error::Forbidden React, Node.js, or .env files detected:"
+            echo "$forbidden"
+            exit 1
+          fi
+          echo "Guardrail check passed: zero React, Node.js, or .env files present."
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python dependencies, Ruff, and Playwright Chromium
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt ruff
+          python -m playwright install chromium --with-deps
+
+      - name: Run Ruff lint check
+        run: ruff check .
+
+      - name: Run Unit and API tests
+        run: PYTHONPATH=. pytest tests/ -v --ignore=tests/e2e
+
+      - name: Run Playwright Mobile & PWA E2E tests
+        run: PYTHONPATH=. pytest tests/e2e/ -v

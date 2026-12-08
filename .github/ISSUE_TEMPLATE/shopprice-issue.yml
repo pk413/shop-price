@@ -1,0 +1,84 @@
+name: ShopPrice Task / Bug Report
+description: Structured Kirana PWA task or bug report bound to ShopPrice architecture, security, and UI guardrails
+title: "[FR-XX] "
+labels: ["triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template for all `pk413/shop-price` work items tracked on GitHub Project `#2`.
+        Reference canonical requirements (`FR-01`..`FR-12`) and `docs/TASKS.md` before opening.
+
+  - type: input
+    id: task_ref
+    attributes:
+      label: Task / FR Reference
+      description: Canonical requirement ID and task ID from docs/TASKS.md
+      placeholder: "FR-03 / TASK-04"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Target Area
+      description: Primary subsystem touched by this issue
+      options:
+        - Backend / FastAPI
+        - Frontend / Jinja2 + HTMX + CSS
+        - PWA / Service Worker
+        - Database / Supabase RLS
+        - Tests / Playwright E2E
+        - Infra / CI & Render
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Concise description of the feature, delta, or bug and which routes/modules are affected.
+      placeholder: |
+        Update sub-unit pricing splits (`500`, `250`, `100`) to round up via `math.ceil` for weight/volume Kirana items (`kg`, `g`, `L`, `ml`) while omitting splits for `pcs`.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Testable Given/When/Then criteria or verifiable checklist items.
+      placeholder: |
+        - Given `unit_type = kg` and `selling_price_per_unit = ₹85.00`, sub-unit prices return `500g = ₹43`, `250g = ₹22`, `100g = ₹9` (using `math.ceil`).
+        - Given `unit_type = pcs`, sub-unit splits return `{}` and are hidden in the counter lookup card.
+        - `HX-Request: true` returns the `#product-grid` fragment with `Vary: HX-Request`; non-HTMX returns full HTML.
+    validations:
+      required: true
+
+  - type: textarea
+    id: mock_data
+    attributes:
+      label: Mock Data / Test Scenarios (INR ₹ & Kirana Items)
+      description: Realistic Indian Kirana Store test vectors (INR ₹, kg/g/L/ml/pcs, vendors, edge cases).
+      value: |
+        - **Sona Masoori Rice (`kg`, `bag`)**: 25 kg bag @ ₹1,375.00 -> `unit_cost = ₹55.00/kg`, `margin = 18.0%` -> `selling_price = ₹64.90/kg` -> `500g = ₹33`, `250g = ₹17`, `100g = ₹7` (`math.ceil`).
+        - **Cold-Pressed Sunflower Oil (`L`, `box`)**: 15 L tin @ ₹2,100.00 -> `unit_cost = ₹140.00/L`, `selling_price = ₹165.00/L` -> `500ml = ₹83`, `250ml = ₹42`, `100ml = ₹17`.
+        - **Parle-G Gold Biscuits (`pcs`, `box`)**: 24 pcs @ ₹192.00 -> `unit_cost = ₹8.00/pc`, `selling_price = ₹10.00/pc`, sub-units `{}` (omitted).
+        - **Vendor & Trend Edge Cases**: Prior `unit_cost = ₹52.00/kg` -> current `₹55.00/kg` renders `▲ Hike`; equal cost or first purchase renders `● Stable`; drop renders `▼ Drop`.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: guardrails
+    attributes:
+      label: ShopPrice Guardrails
+      description: Confirm all non-negotiable project invariants apply to this change.
+      options:
+        - label: "Python-Only Stack: FastAPI + Jinja2 + HTMX + Vanilla CSS/JS (strictly NO React, NO Node.js, NO npm/vite)"
+          required: true
+        - label: "Database & Secrets: Supabase RLS `(select auth.uid()) = user_id` on every table/storage, `NUMERIC` monetary prices, and `SUPABASE_SERVICE_ROLE_KEY` strictly backend-only"
+          required: true
+        - label: "Elderly Kirana UI: WCAG AAA contrast (7:1+), 18px+ body / 24px+ `tabular-nums` prices, 48px–56px touch targets, color+icon+text trend badges"
+          required: true
+        - label: "Git & Quality Safety: Never expose/commit `.env`, never push to `main`, validate locally with `ruff`, `pytest`, Playwright E2E, `impeccable`, and `coderabbit review --plain --base main`"
+          required: true

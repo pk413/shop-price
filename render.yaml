@@ -1,12 +1,15 @@
 services:
   - type: web
-    name: shopprice
+    name: shop-price
     runtime: python
+    region: singapore
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips="*"
     healthCheckPath: /health
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
       - key: APP_ENV
         value: production
       - key: SUPABASE_URL
@@ -15,7 +18,7 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: SESSION_SECRET_KEY
+        generateValue: true
       - key: APP_SECRET_KEY
         generateValue: true
-      - key: KEEPALIVE_INTERVAL_MINUTES
-        value: "10"

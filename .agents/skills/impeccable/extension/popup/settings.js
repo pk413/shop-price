@@ -1,0 +1,84 @@
+/**
+ * The extension's options page (right-click the toolbar icon, then Options): who is signed in, Sign in or Sign out,
+ * and, in a build loaded unpacked, the server it signs in to. It lives under popup/ so the account worker answers it
+ * as it answers the popup. The store build and Firefox leave it out.
+ */
+(() => {
+  const WORDS = globalThis.IMPECCABLE_WORDS.popup;
+  const $ = (id) => document.getElementById(id);
+  const ask = (account, extra = {}) => new Promise((resolve) => {
+    chrome.runtime.sendMessage({ account, ...extra }, (answer) => resolve(chrome.runtime.lastError ? null : answer ?? null));
+  });
+
+  let status = null;
+  function draw(next) {
+    status = next;
+    const signedIn = next?.signedIn === true;
+    document.body.dataset.account = signedIn ? 'signed-in' : 'signed-out';
+    $('account-label').textContent = signedIn ? WORDS.signedIn : WORDS.signedOut;
+    $('account-email').textContent = next?.email ?? '';
+    $('account-email').hidden = !signedIn || !next?.email;
+    $('btn-account').textContent = signedIn ? WORDS.signOut : WORDS.signIn;
+    $('btn-account').hidden = !next?.ok;
+    $('account-server-row').hidden = typeof next?.server !== 'string';
+    if (typeof next?.server === 'string') $('account-server').value = next.server;
+  }
+  const say = (text) => { $('account-error').textContent = text; };
+
+  // The Server field takes a new address on Return or when it loses focus. Sign in waits for that change, so it signs
+  // in to the address shown, never the one before it. A refused address says so and the field shows the server again.
+  // Changes run one after another, each compared with the server the one before it settled on.
+  let changing = Promise.resolve(true);
+  const changeServer = (value) => {
+    changing = changing.then(async () => {
+      const server = value.trim().replace(/\/+$/, '');
+      if (server === status?.server) return true;
+      const answer = await ask('server', { server });
+      if (answer?.ok) { draw(answer); return true; }
+      say(WORDS.serverRefused);
+      if (typeof status?.server === 'string') $('account-server').value = status.server;
+      return false;
+    });
+    return changing;
+  };
+
+  $('btn-account').addEventListener('click', async () => {
+    say('');
+    // What the button said when pressed is what it does: Sign in never becomes Sign out because the new server already
+    // had a sign-in.
+    const signingOut = status?.signedIn === true;
+    if (!$('account-server-row').hidden && !(await changeServer($('account-server').value))) return;
+    if (signingOut) { draw(await ask('sign-out')); return; }
+    if (status?.signedIn === true) return;
+    if (status?.available !== true) { say(WORDS.signInUnavailable); return; }
+    const answer = await ask('sign-in');
+    if (answer?.ok) draw(answer); else say(WORDS.failed);
+  });
+  $('account-server').addEventListener('change', (event) => { say(''); void changeServer(event.target.value); });
+  void ask('status').then(draw);
+
+  // The sites the person always lets their own agent use (walks/agent.js), each with Remove.
+  const SITES = 'agentSites';
+  async function drawSites() {
+    const sites = (await chrome.storage.local.get(SITES))[SITES] ?? [];
+    $('agent-sites').hidden = sites.length === 0;
+    $('agent-sites-label').textContent = WORDS.agentSites;
+    $('agent-sites-list').replaceChildren(...sites.map((origin) => {
+      const row = document.createElement('li');
+      const host = document.createElement('span');
+      host.textContent = new URL(origin).host;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = WORDS.remove;
+      remove.setAttribute('aria-label', `${WORDS.remove} ${host.textContent}`);
+      remove.addEventListener('click', async () => {
+        const now = (await chrome.storage.local.get(SITES))[SITES] ?? [];
+        await chrome.storage.local.set({ [SITES]: now.filter((kept) => kept !== origin) });
+      });
+      row.append(host, remove);
+      return row;
+    }));
+  }
+  chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[SITES]) void drawSites(); });
+  void drawSites();
+})();
