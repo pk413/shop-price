@@ -3,7 +3,6 @@
 import logging
 from datetime import date
 from pathlib import Path
-from typing import Optional
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -21,9 +20,9 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 @router.get("", response_class=HTMLResponse)
 def metrics_page(
     request: Request,
-    start_date: Optional[str] = Query(default=None),
-    end_date: Optional[str] = Query(default=None),
-    product_id: Optional[str] = Query(default=None),
+    start_date: str | None = Query(default=None),
+    end_date: str | None = Query(default=None),
+    product_id: str | None = Query(default=None),
 ):
     """Render the Metrics page with hike/drop/stable counts and price history."""
     user = get_current_user(request)
@@ -32,7 +31,7 @@ def metrics_page(
 
     clean_start = (start_date or "").strip() or None
     clean_end = (end_date or "").strip() or None
-    date_error: Optional[str] = None
+    date_error: str | None = None
     try:
         parsed_start = date.fromisoformat(clean_start) if clean_start else None
         parsed_end = date.fromisoformat(clean_end) if clean_end else None
