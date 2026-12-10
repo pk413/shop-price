@@ -60,12 +60,12 @@
       <input id="quantity_per_bulk" name="quantity_per_bulk" type="number" step="0.001" min="0.001" placeholder="e.g. 30 (kg) or 16 (pouches)" oninput="recalcFromCost()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
     </div>
     <div id="sheet_num_wrap" style="display: none;">
-      <label for="num_sheets" style="font-weight: 600; display: block;">Number of Sheets Purchased *</label>
-      <input id="num_sheets" name="num_sheets" type="number" step="1" min="1" placeholder="e.g. 2 (sheets)" oninput="recalcFromCost()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+      <label id="num_sheets_label" for="num_sheets" style="font-weight: 600; display: block;">Number of Sheets Purchased *</label>
+      <input id="num_sheets" name="num_sheets" type="number" step="1" min="1" placeholder="e.g. 2" oninput="recalcFromCost()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
     </div>
     <div id="sheet_items_wrap" style="display: none;">
-      <label for="items_per_sheet" style="font-weight: 600; display: block;">Items per Sheet *</label>
-      <input id="items_per_sheet" name="items_per_sheet" type="number" step="1" min="1" placeholder="e.g. 24 (packets/sheet)" oninput="recalcFromCost()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+      <label id="items_per_sheet_label" for="items_per_sheet" style="font-weight: 600; display: block;">Items per Sheet *</label>
+      <input id="items_per_sheet" name="items_per_sheet" type="number" step="1" min="1" placeholder="e.g. 24" oninput="recalcFromCost()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
       <small id="total_pieces_hint" style="color: var(--primary); font-weight: 600;">Total pieces: 0</small>
     </div>
     <div>
@@ -176,13 +176,21 @@
 
 <script>
 function togglePackagingFields() {
-  const isSheet = document.getElementById("bulk_format").value === "sheets";
-  document.getElementById("pkg_qty_wrap").style.display = isSheet ? "none" : "block";
-  document.getElementById("sheet_num_wrap").style.display = isSheet ? "block" : "none";
-  document.getElementById("sheet_items_wrap").style.display = isSheet ? "block" : "none";
-  document.getElementById("quantity_per_bulk").disabled = isSheet;
-  document.getElementById("num_sheets").disabled = !isSheet;
-  document.getElementById("items_per_sheet").disabled = !isSheet;
+  const fmt = document.getElementById("bulk_format").value;
+  const isMulti = fmt === "sheets" || fmt === "box";
+  document.getElementById("pkg_qty_wrap").style.display = isMulti ? "none" : "block";
+  document.getElementById("sheet_num_wrap").style.display = isMulti ? "block" : "none";
+  document.getElementById("sheet_items_wrap").style.display = isMulti ? "block" : "none";
+  document.getElementById("quantity_per_bulk").disabled = isMulti;
+  document.getElementById("num_sheets").disabled = !isMulti;
+  document.getElementById("items_per_sheet").disabled = !isMulti;
+  if (fmt === "box") {
+    document.getElementById("num_sheets_label").textContent = "Number of Boxes Purchased *";
+    document.getElementById("items_per_sheet_label").textContent = "Items per Box *";
+  } else {
+    document.getElementById("num_sheets_label").textContent = "Number of Sheets Purchased *";
+    document.getElementById("items_per_sheet_label").textContent = "Items per Sheet *";
+  }
   recalcFromCost();
 }
 function syncUnitOptions() {
@@ -191,9 +199,10 @@ function syncUnitOptions() {
 }
 function getCost() {
   const bulk = parseFloat(document.getElementById("vendor_bulk_price").value || "0");
-  const isSheet = document.getElementById("bulk_format").value === "sheets";
+  const fmt = document.getElementById("bulk_format").value;
+  const isMulti = fmt === "sheets" || fmt === "box";
   let qty = 0;
-  if (isSheet) {
+  if (isMulti) {
     const sheets = parseFloat(document.getElementById("num_sheets").value || "0");
     const perSheet = parseFloat(document.getElementById("items_per_sheet").value || "0");
     qty = sheets * perSheet;

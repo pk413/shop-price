@@ -246,13 +246,13 @@ def log_purchase(
 
     try:
         bulk_price = Decimal(vendor_bulk_price)
-        if bulk_format == "sheets" and (num_sheets or items_per_sheet):
+        if bulk_format in ("sheets", "box") and (num_sheets or items_per_sheet):
             if not (num_sheets and items_per_sheet):
-                raise ValueError("Both Number of Sheets and Items per Sheet are required.")
+                raise ValueError("Both package count and items per package are required.")
             sheets_int = int(num_sheets)
             per_sheet_int = int(items_per_sheet)
             if sheets_int <= 0 or per_sheet_int <= 0:
-                raise ValueError("Sheet counts must be positive integers.")
+                raise ValueError("Package counts must be positive integers.")
             qty = Decimal(sheets_int * per_sheet_int)
         else:
             qty = Decimal(quantity_per_bulk or "0")
