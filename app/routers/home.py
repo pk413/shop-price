@@ -12,6 +12,7 @@ from fastapi.templating import Jinja2Templates
 from app.db import get_supabase_client
 from app.routers.auth import SESSION_COOKIE
 from app.services.pricing import calculate_sub_prices
+from app.services.storage import resolve_image_url
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -82,7 +83,7 @@ def _fetch_home_data(
                 "id": p["id"],
                 "name": p["name"],
                 "category": cat_name,
-                "image_url": p.get("image_url") or "",
+                "image_url": resolve_image_url(client, p.get("image_url") or ""),
                 "unit_type": p.get("unit_type", "kg"),
                 "selling_price": f"{price:.2f}",
                 "sub_prices": {k: f"{v:.2f}" for k, v in sub_prices.items()},

@@ -53,3 +53,28 @@ def upload_product_image(
     except Exception as exc:
         logger.warning("Failed to upload product image: %s", exc)
         return None
+
+
+def resolve_image_url(client, raw_url: str, expires_in: int = 3600) -> str:
+    """Return a browser-accessible URL, signing private Supabase Storage paths."""
+    url = (raw_url or "").strip()
+    if not url:
+        return ""
+    if client is None:
+        return url
+
+    marker = f"/{BUCKET_NAME}/"
+    obj_path = ""
+    if marker in url and "/storage/v1/object/" in url:
+        obj_path = url.split(marker, 1)[1].split("?", 1)[0]
+    elif not url.startswith(("http://", "https://", "/")):
+        obj_path = url
+
+    if obj_path:
+        try:
+            signed = client.storage.from_(BUCKET_NAME).create_signed_url(obj_path, expires_in)
+            if isinstance(signed, dict) and signed.get("signedURL"):
+                return signed["signedURL"]
+        except Exception as exc:
+            logger.warning("Failed to sign product image URL: %s", exc)
+    return url

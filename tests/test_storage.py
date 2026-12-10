@@ -34,3 +34,16 @@ def test_upload_product_image_returns_public_url():
 def test_upload_product_image_rejects_mismatched_bytes():
     with pytest.raises(ValueError):
         upload_product_image(MagicMock(), "u1", b"not-a-png", "image/png")
+
+
+def test_resolve_image_url_signs_private_storage_path():
+    from app.services.storage import resolve_image_url
+
+    mock_client = MagicMock()
+    mock_client.storage.from_.return_value.create_signed_url.return_value = {
+        "signedURL": "https://smpstokowukpzuijrezw.supabase.co/storage/v1/object/sign/product-images/u1/a.png?token=xyz"
+    }
+    raw = "https://smpstokowukpzuijrezw.supabase.co/storage/v1/object/public/product-images/u1/a.png"
+    resolved = resolve_image_url(mock_client, raw)
+    assert "token=xyz" in resolved
+    mock_client.storage.from_.return_value.create_signed_url.assert_called_once_with("u1/a.png", 3600)
