@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app.db import get_supabase_client
-from app.routers.auth import get_current_user
+from app.routers.auth import SESSION_COOKIE, get_current_user
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/metrics")
@@ -41,7 +41,10 @@ def metrics_page(
     except ValueError:
         date_error = "Invalid date format. Please use YYYY-MM-DD."
 
-    client = get_supabase_client(use_service_role=True) or get_supabase_client(use_service_role=False)
+    token = request.cookies.get(SESSION_COOKIE)
+    client = get_supabase_client(use_service_role=False, access_token=token) or get_supabase_client(
+        use_service_role=True
+    )
     products, history = [], []
     counts = {"hike": 0, "drop": 0, "stable": 0}
     load_error = False
