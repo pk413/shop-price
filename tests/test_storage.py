@@ -41,9 +41,9 @@ def test_resolve_image_url_signs_private_storage_path():
 
     mock_client = MagicMock()
     mock_client.storage.from_.return_value.create_signed_url.return_value = {
-        "signedURL": "https://smpstokowukpzuijrezw.supabase.co/storage/v1/object/sign/product-images/u1/a.png?token=xyz"
+        "signedURL": "https://example.supabase.co/storage/v1/object/sign/product-images/u1/a.png?token=xyz"
     }
-    raw = "https://smpstokowukpzuijrezw.supabase.co/storage/v1/object/public/product-images/u1/a.png"
+    raw = "https://example.supabase.co/storage/v1/object/public/product-images/u1/a.png"
     resolved = resolve_image_url(mock_client, raw)
     assert "token=xyz" in resolved
     mock_client.storage.from_.return_value.create_signed_url.assert_called_once_with("u1/a.png", 3600)
