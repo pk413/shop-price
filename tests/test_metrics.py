@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
+
 from app.main import app
 
 client = TestClient(app)
@@ -80,3 +81,15 @@ def test_metrics_renders_hike_drop_counts():
     assert "Toor Dal" in res.text
     # 1 hike (p1), 1 drop (p2), 1 stable (p3; p1's older stable record must not inflate count)
     assert res.text.count(">1<") == 3
+
+
+def test_metrics_passes_user_access_token_for_rls():
+    mock_client = MagicMock()
+    mock_client.table.return_value.select.return_value.eq.return_value.order.return_value.execute.return_value = SimpleNamespace(data=[])
+    mock_client.table.return_value.select.return_value.eq.return_value.order.return_value.order.return_value.execute.return_value = SimpleNamespace(data=[])
+
+    with patch("app.routers.metrics.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}), \
+         patch("app.routers.metrics.get_supabase_client", return_value=mock_client) as mock_get_db:
+        res = client.get("/metrics", cookies={"shopprice_access_token": "jwt-metrics-123"})
+    assert res.status_code == 200
+    mock_get_db.assert_called_once_with(use_service_role=False, access_token="jwt-metrics-123")
