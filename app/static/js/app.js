@@ -55,18 +55,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  prodInput.addEventListener("input", async () => {
-    const q = prodInput.value.trim();
-    const key = q.toLowerCase();
-    if (productCache.has(key)) {
-      applyProductAutofill(productCache.get(key));
-      return;
-    }
-    if (imgInput && imgHint) {
-      imgInput.required = false;
-      imgHint.style.display = "none";
-    }
-    if (!q) return;
+  const loadProductSuggestions = async (q = "") => {
     try {
       const res = await fetch(`/admin/suggestions/products?q=${encodeURIComponent(q)}`);
       if (!res.ok) return;
@@ -78,13 +67,34 @@ document.addEventListener("DOMContentLoaded", () => {
         opt.value = item.name;
         prodList.appendChild(opt);
       }
-      if (productCache.has(key)) {
-        applyProductAutofill(productCache.get(key));
-      }
     } catch (_) {
       // Ignore network errors during autocomplete
     }
-  });
+  };
+
+  // Preload all existing products on page load
+  loadProductSuggestions("");
+
+  const handleProductInput = async () => {
+    const q = prodInput.value.trim();
+    const key = q.toLowerCase();
+    if (productCache.has(key)) {
+      applyProductAutofill(productCache.get(key));
+      return;
+    }
+    if (imgInput && imgHint) {
+      imgInput.required = false;
+      imgHint.style.display = "none";
+    }
+    if (!q) return;
+    await loadProductSuggestions(q);
+    if (productCache.has(key)) {
+      applyProductAutofill(productCache.get(key));
+    }
+  };
+
+  prodInput.addEventListener("input", handleProductInput);
+  prodInput.addEventListener("change", handleProductInput);
 
   if (vendorInput && vendorList) {
     vendorInput.addEventListener("input", async () => {

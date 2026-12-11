@@ -134,7 +134,7 @@ def suggest_products(request: Request, q: str = Query(default="")) -> JSONRespon
         ).data or []
         if query:
             prods = [p for p in prods if query in (p.get("name") or "").lower()]
-        prods = prods[:15]
+        prods = prods[:100]
         logs = (
             client.table("purchase_logs")
             .select("product_id, vendor_name, bulk_format, quantity_per_bulk, margin_percent")
