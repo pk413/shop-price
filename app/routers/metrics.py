@@ -10,6 +10,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.db import get_supabase_client
 from app.routers.auth import SESSION_COOKIE, get_current_user
+from app.services.pricing import enrich_logs_with_previous
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/metrics")
@@ -64,7 +65,8 @@ def metrics_page(
                 client.table("purchase_logs")
                 .select(
                     "purchase_date, created_at, product_id, vendor_name, unit_cost_price, "
-                    "previous_unit_price, selling_price_per_unit, price_trend"
+                    "vendor_bulk_price, margin_percent, previous_unit_price, "
+                    "selling_price_per_unit, price_trend"
                 )
                 .eq("user_id", user["id"])
             )
@@ -89,6 +91,7 @@ def metrics_page(
                     seen_products.add(pid)
                 if len(history) < 200:
                     history.append({**row, "product_name": prod_map.get(pid, "Unknown")})
+            history = enrich_logs_with_previous(history)
         except Exception as exc:
             logger.warning("Failed to load metrics: %s", exc)
             load_error = True
