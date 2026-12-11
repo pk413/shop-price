@@ -40,7 +40,7 @@ def test_pwa_manifest_and_sw():
 
     sw = client.get("/static/sw.js")
     assert sw.status_code == 200
-    assert "shopprice-v2" in sw.text
+    assert "shopprice-v3" in sw.text
 
     fav = client.get("/favicon.ico")
     assert fav.status_code == 200

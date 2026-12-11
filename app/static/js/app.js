@@ -18,16 +18,16 @@ window.addEventListener("online", updateOnlineStatus);
 window.addEventListener("offline", updateOnlineStatus);
 window.addEventListener("DOMContentLoaded", updateOnlineStatus);
 
-// Admin Product & Vendor Autocomplete + Auto-fill + Conditional Image Prompt (Issue #42)
+// Admin Product & Vendor Autocomplete + Auto-fill + Conditional Image Prompt (Issue #42 / #67)
 document.addEventListener("DOMContentLoaded", () => {
   const prodInput = document.getElementById("product_name");
-  const prodList = document.getElementById("product-suggestions");
+  const prodDropdown = document.getElementById("product-dropdown");
   const vendorInput = document.getElementById("vendor_name");
-  const vendorList = document.getElementById("vendor-suggestions");
+  const vendorDropdown = document.getElementById("vendor-dropdown");
   const imgInput = document.getElementById("product_image");
   const imgHint = document.getElementById("image-required-hint");
 
-  if (!prodInput || !prodList) return;
+  if (!prodInput || !prodDropdown) return;
 
   const productCache = new Map();
 
@@ -55,20 +55,41 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
+  const renderDropdown = (dropdown, items, onSelect) => {
+    dropdown.innerHTML = "";
+    if (!items.length) {
+      dropdown.style.display = "none";
+      return;
+    }
+    for (const label of items) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = label;
+      btn.style.cssText =
+        "display:block;width:100%;text-align:left;padding:12px 14px;min-height:44px;" +
+        "border:none;border-bottom:1px solid #eee;background:#fff;color:#111;cursor:pointer;font-size:16px;";
+      btn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        onSelect(label);
+        dropdown.style.display = "none";
+      });
+      dropdown.appendChild(btn);
+    }
+    dropdown.style.display = "block";
+  };
+
   const loadProductSuggestions = async (q = "") => {
     try {
       const res = await fetch(`/admin/suggestions/products?q=${encodeURIComponent(q)}`);
-      if (!res.ok) return;
+      if (!res.ok) return [];
       const data = await res.json();
-      prodList.innerHTML = "";
-      for (const item of data.products || []) {
+      const products = data.products || [];
+      for (const item of products) {
         productCache.set(item.name.toLowerCase(), item);
-        const opt = document.createElement("option");
-        opt.value = item.name;
-        prodList.appendChild(opt);
       }
+      return products;
     } catch (_) {
-      // Ignore network errors during autocomplete
+      return [];
     }
   };
 
@@ -80,42 +101,55 @@ document.addEventListener("DOMContentLoaded", () => {
     const key = q.toLowerCase();
     if (productCache.has(key)) {
       applyProductAutofill(productCache.get(key));
-      return;
-    }
-    if (imgInput && imgHint) {
+    } else if (imgInput && imgHint) {
       imgInput.required = false;
       imgHint.style.display = "none";
     }
-    if (!q) return;
-    await loadProductSuggestions(q);
-    if (productCache.has(key)) {
-      applyProductAutofill(productCache.get(key));
+    if (!q) {
+      prodDropdown.style.display = "none";
+      return;
     }
+    const products = await loadProductSuggestions(q);
+    renderDropdown(
+      prodDropdown,
+      products.map((p) => p.name),
+      (selectedName) => {
+        prodInput.value = selectedName;
+        const item = productCache.get(selectedName.toLowerCase());
+        if (item) applyProductAutofill(item);
+      }
+    );
   };
 
   prodInput.addEventListener("input", handleProductInput);
-  prodInput.addEventListener("change", handleProductInput);
+  prodInput.addEventListener("blur", () => {
+    setTimeout(() => {
+      prodDropdown.style.display = "none";
+    }, 150);
+  });
 
-  if (vendorInput && vendorList) {
+  if (vendorInput && vendorDropdown) {
     vendorInput.addEventListener("input", async () => {
       const q = vendorInput.value.trim();
       if (q.length < 3) {
-        vendorList.innerHTML = "";
+        vendorDropdown.style.display = "none";
         return;
       }
       try {
         const res = await fetch(`/admin/suggestions/vendors?q=${encodeURIComponent(q)}`);
         if (!res.ok) return;
         const data = await res.json();
-        vendorList.innerHTML = "";
-        for (const v of data.vendors || []) {
-          const opt = document.createElement("option");
-          opt.value = v;
-          vendorList.appendChild(opt);
-        }
+        renderDropdown(vendorDropdown, data.vendors || [], (selectedVendor) => {
+          vendorInput.value = selectedVendor;
+        });
       } catch (_) {
         // Ignore network errors during autocomplete
       }
+    });
+    vendorInput.addEventListener("blur", () => {
+      setTimeout(() => {
+        vendorDropdown.style.display = "none";
+      }, 150);
     });
   }
 });

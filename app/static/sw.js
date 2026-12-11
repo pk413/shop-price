@@ -1,4 +1,4 @@
-const CACHE_NAME = "shopprice-v2";
+const CACHE_NAME = "shopprice-v3";
 const STATIC_ASSETS = [
   "/",
   "/offline",

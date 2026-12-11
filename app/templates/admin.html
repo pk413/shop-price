@@ -17,8 +17,10 @@
     </div>
     <div>
       <label for="product_name" style="font-weight: 600; display: block;">Product Name</label>
-      <input id="product_name" name="product_name" type="text" list="product-suggestions" autocomplete="off" required placeholder="e.g. Toor Dal" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
-      <datalist id="product-suggestions"></datalist>
+      <div style="position: relative;">
+        <input id="product_name" name="product_name" type="text" autocomplete="off" required placeholder="e.g. Toor Dal" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+        <div id="product-dropdown" role="listbox" style="display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 50; background: #fff; border: 1px solid var(--border); border-radius: 8px; max-height: 220px; overflow-y: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.12);"></div>
+      </div>
     </div>
     <div>
       <label for="category_id" style="font-weight: 600; display: block;">Category</label>
@@ -46,8 +48,10 @@
     </div>
     <div>
       <label for="vendor_name" style="font-weight: 600; display: block;">Vendor / Supplier Name *</label>
-      <input id="vendor_name" name="vendor_name" type="text" list="vendor-suggestions" autocomplete="off" required placeholder="e.g. Sri Balaji Wholesalers" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
-      <datalist id="vendor-suggestions"></datalist>
+      <div style="position: relative;">
+        <input id="vendor_name" name="vendor_name" type="text" autocomplete="off" required placeholder="e.g. Sri Balaji Wholesalers" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+        <div id="vendor-dropdown" role="listbox" style="display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 50; background: #fff; border: 1px solid var(--border); border-radius: 8px; max-height: 220px; overflow-y: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.12);"></div>
+      </div>
     </div>
     <div>
       <label for="bulk_format" style="font-weight: 600; display: block;">Vendor Goods Packaging Type *</label>
