@@ -36,6 +36,14 @@ def test_calculate_sub_prices_weight_and_non_weight():
     }
     assert calculate_sub_prices(Decimal("140.00"), is_weight_based=False) == {}
 
+    # Fractional sub-unit prices must round UP using math.ceil to whole Rupees
+    sub_ceil = calculate_sub_prices(Decimal("137.00"), is_weight_based=True)
+    assert sub_ceil == {
+        "500": Decimal(69),
+        "250": Decimal(35),
+        "100": Decimal(14),
+    }
+
 
 def test_determine_price_trend():
     assert determine_price_trend(Decimal("120.00"), None) == "stable"

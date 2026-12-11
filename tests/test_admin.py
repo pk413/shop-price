@@ -60,5 +60,7 @@ def test_admin_log_box_packaging_uses_multiplier():
         )
     assert res.status_code == 303
     inserted = mock_client.table.return_value.insert.call_args[0][0]
-    assert inserted["quantity_per_bulk"] == 36.0
-    assert inserted["unit_cost_price"] == 30.0
+    assert inserted["quantity_per_bulk"] == "36"
+    assert inserted["unit_cost_price"] == "30.00"
+    assert inserted["vendor_bulk_price"] == "1080"
+    assert inserted["selling_price_per_unit"] == "33.00"
