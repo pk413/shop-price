@@ -2,6 +2,9 @@
 
 import logging
 import uuid
+from io import BytesIO
+
+from PIL import Image, UnidentifiedImageError
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +44,11 @@ def upload_product_image(
     ext = validate_image_upload(content_type, len(content))
     if not _has_valid_signature(content, ext):
         raise ValueError("Image content does not match the declared file type.")
+    try:
+        with Image.open(BytesIO(content)) as img:
+            img.verify()
+    except (UnidentifiedImageError, OSError, ValueError) as exc:
+        raise ValueError("Uploaded file is not a valid image.") from exc
     if client is None:
         return None
     object_path = f"{user_id}/{uuid.uuid4().hex}.{ext}"

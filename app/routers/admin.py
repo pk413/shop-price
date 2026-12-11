@@ -13,6 +13,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.db import get_supabase_client
 from app.routers.auth import SESSION_COOKIE, _is_cross_site, get_current_user
+from app.security import verify_csrf_token
 from app.services.pricing import (
     calculate_margin_from_selling,
     calculate_selling_from_margin,
@@ -175,8 +176,13 @@ def export_logs_csv(
 
 
 @router.post("/categories")
-def add_category(request: Request, name: str = Form(...)):
+def add_category(
+    request: Request,
+    name: str = Form(...),
+    csrf_token: str | None = Form(default=None),
+):
     """Add a new product category."""
+    verify_csrf_token(request, csrf_token)
     if _is_cross_site(request):
         return RedirectResponse(url="/admin", status_code=403)
     user = get_current_user(request)
@@ -197,8 +203,13 @@ def add_category(request: Request, name: str = Form(...)):
 
 
 @router.post("/categories/{cat_id}/delete")
-def delete_category(request: Request, cat_id: str):
+def delete_category(
+    request: Request,
+    cat_id: str,
+    csrf_token: str | None = Form(default=None),
+):
     """Delete a product category."""
+    verify_csrf_token(request, csrf_token)
     if _is_cross_site(request):
         return RedirectResponse(url="/admin", status_code=403)
     user = get_current_user(request)
@@ -235,8 +246,10 @@ def log_purchase(
     selling_price_per_unit: str | None = Form(default=None),
     price_mode: str = Form(default="margin"),
     product_image: UploadFile | None = File(default=None),
+    csrf_token: str | None = Form(default=None),
 ):
     """Log a bulk vendor purchase and compute unit cost, margin, and price trend."""
+    verify_csrf_token(request, csrf_token)
     if _is_cross_site(request):
         return RedirectResponse(url="/admin", status_code=403)
     user = get_current_user(request)

@@ -17,13 +17,21 @@ def test_login_page_renders():
 
 
 def test_login_rejects_invalid_email():
-    res = client.post("/login", data={"email": "not-an-email", "password": "password123"})
+    client.cookies.set("csrf_token", "test-csrf")
+    res = client.post(
+        "/login",
+        data={"email": "not-an-email", "password": "password123", "csrf_token": "test-csrf"},
+    )
     assert res.status_code == 400
     assert "valid email" in res.text.lower()
 
 
 def test_register_rejects_short_password():
-    res = client.post("/register", data={"email": "owner@shop.com", "password": "short"})
+    client.cookies.set("csrf_token", "test-csrf")
+    res = client.post(
+        "/register",
+        data={"email": "owner@shop.com", "password": "short", "csrf_token": "test-csrf"},
+    )
     assert res.status_code == 400
     assert "at least 8 characters" in res.text.lower()
 
@@ -34,9 +42,10 @@ def test_login_sets_httponly_cookie_on_success():
         session=SimpleNamespace(access_token="jwt-token-123")
     )
     with patch("app.routers.auth.get_supabase_client", return_value=mock_client):
+        client.cookies.set("csrf_token", "test-csrf")
         res = client.post(
             "/login",
-            data={"email": "owner@shop.com", "password": "password123"},
+            data={"email": "owner@shop.com", "password": "password123", "csrf_token": "test-csrf"},
             follow_redirects=False,
         )
     assert res.status_code == 303
@@ -46,6 +55,7 @@ def test_login_sets_httponly_cookie_on_success():
 
 
 def test_logout_clears_cookie():
-    res = client.post("/logout", follow_redirects=False)
+    client.cookies.set("csrf_token", "test-csrf")
+    res = client.post("/logout", data={"csrf_token": "test-csrf"}, follow_redirects=False)
     assert res.status_code == 303
     assert res.headers["location"] == "/"

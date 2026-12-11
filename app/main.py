@@ -9,12 +9,37 @@ from fastapi.templating import Jinja2Templates
 
 from app.config import get_settings
 from app.routers import admin, auth, home, metrics
+from app.security import CSRF_COOKIE_NAME, get_or_create_csrf_token, set_csrf_cookie
 from app.services.keepalive import ping_supabase_throttled
 
 BASE_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 app = FastAPI(title="ShopPrice", version="0.1.0")
+
+
+@app.middleware("http")
+async def security_and_csrf_middleware(request: Request, call_next):
+    """Ensure CSRF cookie is set and attach defense-in-depth security headers."""
+    token = get_or_create_csrf_token(request)
+    response = await call_next(request)
+    if CSRF_COOKIE_NAME not in request.cookies:
+        set_csrf_cookie(response, token)
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: https:; connect-src 'self'; font-src 'self'; "
+        "object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    )
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault(
+        "Permissions-Policy", "camera=(self), microphone=(), geolocation=()"
+    )
+    return response
+
+
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 app.include_router(auth.router)
 app.include_router(home.router)
