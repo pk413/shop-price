@@ -19,6 +19,7 @@ from app.services.pricing import (
     calculate_selling_from_margin,
     calculate_unit_cost,
     determine_price_trend,
+    enrich_logs_with_previous,
 )
 from app.services.storage import upload_product_image
 
@@ -87,11 +88,17 @@ def _load_admin_context(
                     log_query = log_query.eq("purchase_date", filter_date)
                 if filter_vendor:
                     log_query = log_query.ilike("vendor_name", f"%{filter_vendor.strip()}%")
-                log_res = log_query.order("purchase_date", desc=True).limit(100).execute()
+                log_res = (
+                    log_query.order("purchase_date", desc=True)
+                    .order("created_at", desc=True)
+                    .limit(100)
+                    .execute()
+                )
 
                 for row in log_res.data or []:
                     pname = prod_map.get(row["product_id"], "Unknown")
                     logs.append({**row, "product_name": pname})
+                logs = enrich_logs_with_previous(logs)
         except Exception as exc:
             logger.warning("Failed to load admin data: %s", exc)
 

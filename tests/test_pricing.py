@@ -10,6 +10,7 @@ from app.services.pricing import (
     calculate_sub_prices,
     calculate_unit_cost,
     determine_price_trend,
+    enrich_logs_with_previous,
 )
 
 
@@ -62,3 +63,15 @@ def test_pricing_validation_edge_cases():
     assert calculate_selling_from_margin(Decimal(100), Decimal(-100)) == Decimal("0.00")
     with pytest.raises(ValueError):
         calculate_sub_prices(Decimal(-10), is_weight_based=True)
+
+
+def test_enrich_logs_with_previous():
+    rows = [
+        {"product_id": "p1", "vendor_bulk_price": "1200", "margin_percent": 15.0},
+        {"product_id": "p1", "vendor_bulk_price": "1000", "margin_percent": 12.0},
+    ]
+    enriched = enrich_logs_with_previous(rows)
+    assert enriched[0]["previous_vendor_bulk_price"] == "1000"
+    assert enriched[0]["previous_margin_percent"] == 12.0
+    assert enriched[1]["previous_vendor_bulk_price"] is None
+    assert enriched[1]["previous_margin_percent"] is None

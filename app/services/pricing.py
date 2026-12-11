@@ -80,3 +80,23 @@ def determine_price_trend(
     if current_price < previous_price:
         return "drop"
     return "stable"
+
+
+def enrich_logs_with_previous(rows: list[dict]) -> list[dict]:
+    """Attach previous_vendor_bulk_price and previous_margin_percent from prior product logs."""
+    # Rows are ordered newest-first; walk in reverse (oldest-first) to track prior values.
+    last_by_product: dict[str, dict] = {}
+    enriched_reversed: list[dict] = []
+    for row in reversed(rows):
+        pid = str(row.get("product_id") or row.get("product_name") or "")
+        prev = last_by_product.get(pid)
+        enriched_reversed.append(
+            {
+                **row,
+                "previous_vendor_bulk_price": prev.get("vendor_bulk_price") if prev else None,
+                "previous_margin_percent": prev.get("margin_percent") if prev else None,
+            }
+        )
+        if pid:
+            last_by_product[pid] = row
+    return list(reversed(enriched_reversed))

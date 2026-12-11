@@ -150,27 +150,35 @@
           <th style="padding: 10px;">Date</th>
           <th style="padding: 10px;">Product</th>
           <th style="padding: 10px;">Vendor</th>
-          <th style="padding: 10px;">Cost/Unit</th>
-          <th style="padding: 10px;">Prev Price</th>
+          <th style="padding: 10px;">Vendor Cost / Unit</th>
+          <th style="padding: 10px;">Total Vendor Product Price</th>
+          <th style="padding: 10px;">Prev Vendor Cost / Unit</th>
+          <th style="padding: 10px;">Prev Vendor Product Price</th>
+          <th style="padding: 10px;">Prev Margin (%)</th>
+          <th style="padding: 10px;">Current Margin (%)</th>
+          <th style="padding: 10px;">Selling Price</th>
           <th style="padding: 10px;">Trend</th>
-          <th style="padding: 10px;">Selling</th>
         </tr>
       </thead>
       <tbody>
         {% for log in logs %}
-        <tr style="border-bottom: 1px solid var(--border);">
+        <tr style="border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums;">
           <td style="padding: 10px;">{{ log.purchase_date }}</td>
           <td style="padding: 10px; font-weight: 600;">{{ log.product_name }}</td>
           <td style="padding: 10px;">{{ log.vendor_name }}</td>
           <td style="padding: 10px;">₹{{ log.unit_cost_price }}</td>
+          <td style="padding: 10px;">₹{{ log.vendor_bulk_price }}</td>
           <td style="padding: 10px;">{% if log.previous_unit_price is not none %}₹{{ log.previous_unit_price }}{% else %}—{% endif %}</td>
+          <td style="padding: 10px;">{% if log.previous_vendor_bulk_price is not none %}₹{{ log.previous_vendor_bulk_price }}{% else %}—{% endif %}</td>
+          <td style="padding: 10px;">{% if log.previous_margin_percent is not none %}{{ log.previous_margin_percent }}%{% else %}—{% endif %}</td>
+          <td style="padding: 10px;">{{ log.margin_percent }}%</td>
+          <td style="padding: 10px; font-weight: 700;">₹{{ log.selling_price_per_unit }}</td>
           <td style="padding: 10px; font-weight: 700; color: {% if log.price_trend == 'hike' %}var(--hike){% elif log.price_trend == 'drop' %}var(--drop){% else %}var(--stable){% endif %};">
             {% if log.price_trend == 'hike' %}↑ Hike{% elif log.price_trend == 'drop' %}↓ Drop{% else %}→ Stable{% endif %}
           </td>
-          <td style="padding: 10px; font-weight: 700;">₹{{ log.selling_price_per_unit }}</td>
         </tr>
         {% else %}
-        <tr><td colspan="7" style="padding: 16px; text-align: center; color: var(--text-muted);">No purchase logs yet.</td></tr>
+        <tr><td colspan="11" style="padding: 16px; text-align: center; color: var(--text-muted);">No purchase logs yet.</td></tr>
         {% endfor %}
       </tbody>
     </table>
