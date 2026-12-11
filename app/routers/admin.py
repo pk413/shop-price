@@ -126,32 +126,36 @@ def suggest_products(request: Request, q: str = Query(default="")) -> JSONRespon
         return JSONResponse({"products": []})
     query = q.strip().lower()
     try:
-        prods = (
-            client.table("products")
-            .select("id, name, category_id, unit_type, image_url")
-            .eq("user_id", user["id"])
-            .execute()
-        ).data or []
-        if query:
-            prods = [p for p in prods if query in (p.get("name") or "").lower()]
-        prods = prods[:100]
-        logs = (
-            client.table("purchase_logs")
-            .select("product_id, vendor_name, bulk_format, quantity_per_bulk, margin_percent")
-            .eq("user_id", user["id"])
-            .order("purchase_date", desc=True)
-            .order("created_at", desc=True)
-            .limit(200)
-            .execute()
-        ).data or []
-        latest_log: dict[str, dict] = {}
-        for row in logs:
-            pid = row.get("product_id")
-            if pid and pid not in latest_log:
-                latest_log[pid] = row
+        # An embedded limit applies to each product, even when other products
+        # have enough recent purchases to fill an entire API page on their own.
+        prods = []
+        offset = 0
+        while True:
+            page = (
+                client.table("products")
+                .select(
+                    "id, name, category_id, unit_type, image_url, "
+                    "purchase_logs(vendor_name, bulk_format, quantity_per_bulk, margin_percent)"
+                )
+                .eq("user_id", user["id"])
+                .eq("purchase_logs.user_id", user["id"])
+                .order("id")
+                .order("purchase_date", desc=True, foreign_table="purchase_logs")
+                .order("created_at", desc=True, foreign_table="purchase_logs")
+                .order("id", desc=True, foreign_table="purchase_logs")
+                .limit(1, foreign_table="purchase_logs")
+                .range(offset, offset + 499)
+                .execute()
+            ).data or []
+            if not page:
+                break
+            prods.extend(p for p in page if query in (p.get("name") or "").lower())
+            offset += len(page)
+
         results = []
         for p in prods:
-            log = latest_log.get(p["id"], {})
+            log = next(iter(p.get("purchase_logs") or []), {})
+            margin = log.get("margin_percent")
             results.append(
                 {
                     "name": p["name"],
@@ -161,7 +165,7 @@ def suggest_products(request: Request, q: str = Query(default="")) -> JSONRespon
                     "vendor_name": log.get("vendor_name") or "",
                     "bulk_format": log.get("bulk_format") or "bag",
                     "quantity_per_bulk": str(log.get("quantity_per_bulk") or ""),
-                    "margin_percent": str(log.get("margin_percent") or ""),
+                    "margin_percent": str(margin) if margin is not None else "",
                 }
             )
         return JSONResponse({"products": results})

@@ -30,6 +30,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!prodInput || !prodDropdown) return;
 
   const productCache = new Map();
+  let productRequestVersion = 0;
 
   const applyProductAutofill = (item) => {
     const setVal = (id, val) => {
@@ -78,11 +79,12 @@ document.addEventListener("DOMContentLoaded", () => {
     dropdown.style.display = "block";
   };
 
-  const loadProductSuggestions = async (q = "") => {
+  const loadProductSuggestions = async (q, version) => {
     try {
       const res = await fetch(`/admin/suggestions/products?q=${encodeURIComponent(q)}`);
       if (!res.ok) return [];
       const data = await res.json();
+      if (version !== productRequestVersion) return [];
       const products = data.products || [];
       for (const item of products) {
         productCache.set(item.name.toLowerCase(), item);
@@ -93,15 +95,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  // Preload all existing products on page load
-  loadProductSuggestions("");
+  // Preload the cache without opening the dropdown.
+  loadProductSuggestions("", productRequestVersion);
 
   const handleProductInput = async () => {
+    const version = ++productRequestVersion;
     const q = prodInput.value.trim();
     const key = q.toLowerCase();
-    if (productCache.has(key)) {
-      applyProductAutofill(productCache.get(key));
-    } else if (imgInput && imgHint) {
+    const cached = productCache.get(key);
+    if (cached) {
+      applyProductAutofill(cached);
+      prodDropdown.style.display = "none";
+      return;
+    }
+    if (imgInput && imgHint) {
       imgInput.required = false;
       imgHint.style.display = "none";
     }
@@ -109,11 +116,20 @@ document.addEventListener("DOMContentLoaded", () => {
       prodDropdown.style.display = "none";
       return;
     }
-    const products = await loadProductSuggestions(q);
+    const products = await loadProductSuggestions(q, version);
+    if (version !== productRequestVersion) return;
+
+    const exactMatch = productCache.get(key);
+    if (exactMatch) {
+      applyProductAutofill(exactMatch);
+      prodDropdown.style.display = "none";
+      return;
+    }
     renderDropdown(
       prodDropdown,
       products.map((p) => p.name),
       (selectedName) => {
+        ++productRequestVersion;
         prodInput.value = selectedName;
         const item = productCache.get(selectedName.toLowerCase());
         if (item) applyProductAutofill(item);
@@ -123,8 +139,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   prodInput.addEventListener("input", handleProductInput);
   prodInput.addEventListener("blur", () => {
+    const version = ++productRequestVersion;
     setTimeout(() => {
-      prodDropdown.style.display = "none";
+      if (version === productRequestVersion) prodDropdown.style.display = "none";
     }, 150);
   });
 
