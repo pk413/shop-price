@@ -1,8 +1,8 @@
 """Database tests with mock Kirana store data (no live DB mutation required)."""
 
 from unittest.mock import MagicMock, patch
-from app.services.keepalive import ping_supabase
 
+from app.services.keepalive import ping_supabase
 
 MOCK_CATEGORIES = [
     {"id": "cat-1", "name": "Grains & Pulses", "user_id": "user-1"},

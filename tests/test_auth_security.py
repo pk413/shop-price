@@ -1,6 +1,7 @@
 """Security & validation tests for Issue #9: rate limiting, password strength & CSRF."""
 
 from fastapi.testclient import TestClient
+
 from app.main import app
 from app.routers.auth import _AUTH_ATTEMPTS
 

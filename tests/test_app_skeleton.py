@@ -1,6 +1,7 @@
 """Tests for Issue #1: FastAPI skeleton and PWA foundation."""
 
 from fastapi.testclient import TestClient
+
 from app.main import app
 
 client = TestClient(app)

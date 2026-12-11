@@ -1,8 +1,14 @@
 """Tests for Issue #10: secure product image validation and upload."""
 
 from unittest.mock import MagicMock
+
 import pytest
-from app.services.storage import MAX_IMAGE_BYTES, upload_product_image, validate_image_upload
+
+from app.services.storage import (
+    MAX_IMAGE_BYTES,
+    upload_product_image,
+    validate_image_upload,
+)
 
 
 def test_validate_image_upload_accepts_valid_types():

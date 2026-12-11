@@ -1,7 +1,9 @@
 """Lightweight Supabase keep-alive scheduler to prevent project sleep."""
 
 import logging
+
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+
 from app.config import get_settings
 from app.db import get_supabase_client
 

@@ -1,17 +1,17 @@
 """Supabase client initialization."""
 
-from typing import Optional
-from supabase import Client, create_client
+
 from app.config import get_settings
+from supabase import Client, create_client
 
 
 def _is_placeholder(value: str) -> bool:
-    return not value or value.startswith("paste-your-") or value.startswith("your-")
+    return not value or value.startswith(("paste-your-", "your-"))
 
 
 def get_supabase_client(
-    use_service_role: bool = False, access_token: Optional[str] = None
-) -> Optional[Client]:
+    use_service_role: bool = False, access_token: str | None = None
+) -> Client | None:
     """Return a configured Supabase client, or None if credentials are not set."""
     settings = get_settings()
     key = settings.supabase_service_role_key if use_service_role else settings.supabase_anon_key

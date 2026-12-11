@@ -3,7 +3,6 @@
 import logging
 from decimal import Decimal
 from pathlib import Path
-from typing import Optional
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import HTMLResponse
@@ -21,7 +20,7 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 
 def _fetch_home_data(
-    q: Optional[str], category: Optional[str], access_token: Optional[str] = None
+    q: str | None, category: str | None, access_token: str | None = None
 ) -> tuple[list[dict], list[str], bool]:
     """Fetch products with latest selling price and active categories from Supabase."""
     client = get_supabase_client(use_service_role=False, access_token=access_token)
@@ -96,8 +95,8 @@ def _fetch_home_data(
 @router.get("/", response_class=HTMLResponse)
 def home_page(
     request: Request,
-    q: Optional[str] = Query(default=None, max_length=100),
-    category: Optional[str] = Query(default=None, max_length=60),
+    q: str | None = Query(default=None, max_length=100),
+    category: str | None = Query(default=None, max_length=60),
 ) -> HTMLResponse:
     """Render the Home page with product-name search and dynamic category pills."""
     products, categories, load_error = _fetch_home_data(

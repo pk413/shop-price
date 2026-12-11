@@ -6,7 +6,6 @@ import logging
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Optional
 
 from fastapi import APIRouter, File, Form, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -28,7 +27,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 
-def _get_authed_client(user_id: str, access_token: Optional[str] = None):
+def _get_authed_client(user_id: str, access_token: str | None = None):
     """Return backend Supabase client authenticated with the user's JWT for RLS."""
     if access_token:
         client = get_supabase_client(use_service_role=False, access_token=access_token)
@@ -39,11 +38,11 @@ def _get_authed_client(user_id: str, access_token: Optional[str] = None):
 
 def _load_admin_context(
     user_id: str,
-    access_token: Optional[str] = None,
-    filter_date: Optional[str] = None,
-    filter_product: Optional[str] = None,
-    filter_vendor: Optional[str] = None,
-    error: Optional[str] = None,
+    access_token: str | None = None,
+    filter_date: str | None = None,
+    filter_product: str | None = None,
+    filter_vendor: str | None = None,
+    error: str | None = None,
 ) -> dict:
     client = _get_authed_client(user_id, access_token=access_token)
     categories, logs = [], []
@@ -110,9 +109,9 @@ def _load_admin_context(
 @router.get("", response_class=HTMLResponse)
 def admin_page(
     request: Request,
-    filter_date: Optional[str] = Query(default=None),
-    filter_product: Optional[str] = Query(default=None, max_length=100),
-    filter_vendor: Optional[str] = Query(default=None, max_length=100),
+    filter_date: str | None = Query(default=None),
+    filter_product: str | None = Query(default=None, max_length=100),
+    filter_vendor: str | None = Query(default=None, max_length=100),
 ):
     """Render the Admin page with purchase form, category manager, and filtered logs."""
     user = get_current_user(request)
@@ -132,9 +131,9 @@ def admin_page(
 @router.get("/export")
 def export_logs_csv(
     request: Request,
-    filter_date: Optional[str] = Query(default=None),
-    filter_product: Optional[str] = Query(default=None, max_length=100),
-    filter_vendor: Optional[str] = Query(default=None, max_length=100),
+    filter_date: str | None = Query(default=None),
+    filter_product: str | None = Query(default=None, max_length=100),
+    filter_vendor: str | None = Query(default=None, max_length=100),
 ):
     """Export filtered purchase logs as a downloadable CSV file."""
     user = get_current_user(request)
@@ -223,19 +222,19 @@ def log_purchase(
     request: Request,
     purchase_date: str = Form(...),
     product_name: str = Form(...),
-    category_id: Optional[str] = Form(default=None),
-    image_url: Optional[str] = Form(default=""),
+    category_id: str | None = Form(default=None),
+    image_url: str | None = Form(default=""),
     vendor_name: str = Form(...),
     bulk_format: str = Form(...),
     vendor_bulk_price: str = Form(...),
-    quantity_per_bulk: Optional[str] = Form(default=None),
-    num_sheets: Optional[str] = Form(default=None),
-    items_per_sheet: Optional[str] = Form(default=None),
+    quantity_per_bulk: str | None = Form(default=None),
+    num_sheets: str | None = Form(default=None),
+    items_per_sheet: str | None = Form(default=None),
     unit_type: str = Form(default="kg"),
-    margin_percent: Optional[str] = Form(default=None),
-    selling_price_per_unit: Optional[str] = Form(default=None),
+    margin_percent: str | None = Form(default=None),
+    selling_price_per_unit: str | None = Form(default=None),
     price_mode: str = Form(default="margin"),
-    product_image: Optional[UploadFile] = File(default=None),
+    product_image: UploadFile | None = File(default=None),
 ):
     """Log a bulk vendor purchase and compute unit cost, margin, and price trend."""
     if _is_cross_site(request):

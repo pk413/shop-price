@@ -1,7 +1,9 @@
 """Tests for Issue #12: CSV export of purchase logs."""
 
 from unittest.mock import patch
+
 from fastapi.testclient import TestClient
+
 from app.main import app
 
 client = TestClient(app)

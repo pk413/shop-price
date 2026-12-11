@@ -2,7 +2,6 @@
 
 import logging
 import uuid
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +36,7 @@ def _has_valid_signature(content: bytes, ext: str) -> bool:
 
 def upload_product_image(
     client, user_id: str, content: bytes, content_type: str
-) -> Optional[str]:
+) -> str | None:
     """Validate and upload a product image to Supabase Storage."""
     ext = validate_image_upload(content_type, len(content))
     if not _has_valid_signature(content, ext):

@@ -5,7 +5,6 @@ import threading
 import time
 from collections import defaultdict, deque
 from pathlib import Path
-from typing import Optional
 
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -61,7 +60,7 @@ def _is_cross_site(request: Request) -> bool:
     return False
 
 
-def get_current_user(request: Request) -> Optional[dict]:
+def get_current_user(request: Request) -> dict | None:
     """Return authenticated user dict from session cookie, or None."""
     token = request.cookies.get(SESSION_COOKIE)
     if not token:

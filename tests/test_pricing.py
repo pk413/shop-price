@@ -1,7 +1,9 @@
 """Unit tests for Issue #3: pricing, margin, sub-units, and trend engine."""
 
 from decimal import Decimal
+
 import pytest
+
 from app.services.pricing import (
     calculate_margin_from_selling,
     calculate_selling_from_margin,
@@ -12,14 +14,14 @@ from app.services.pricing import (
 
 
 def test_calculate_unit_cost():
-    assert calculate_unit_cost(Decimal("3000.00"), Decimal("25")) == Decimal("120.00")
+    assert calculate_unit_cost(Decimal("3000.00"), Decimal(25)) == Decimal("120.00")
     with pytest.raises(ValueError):
-        calculate_unit_cost(Decimal("100"), Decimal("0"))
+        calculate_unit_cost(Decimal(100), Decimal(0))
 
 
 def test_bidirectional_margin_and_selling_price():
     unit_cost = Decimal("120.00")
-    selling = calculate_selling_from_margin(unit_cost, Decimal("15"))
+    selling = calculate_selling_from_margin(unit_cost, Decimal(15))
     assert selling == Decimal("138.00")
     margin = calculate_margin_from_selling(unit_cost, selling)
     assert margin == Decimal("15.00")
@@ -44,11 +46,11 @@ def test_determine_price_trend():
 
 def test_pricing_validation_edge_cases():
     with pytest.raises(ValueError):
-        calculate_unit_cost(Decimal("100"), Decimal("Infinity"))
+        calculate_unit_cost(Decimal(100), Decimal("Infinity"))
     with pytest.raises(ValueError):
-        calculate_unit_cost(Decimal("NaN"), Decimal("10"))
+        calculate_unit_cost(Decimal("NaN"), Decimal(10))
     with pytest.raises(ValueError):
-        calculate_selling_from_margin(Decimal("100"), Decimal("-101"))
-    assert calculate_selling_from_margin(Decimal("100"), Decimal("-100")) == Decimal("0.00")
+        calculate_selling_from_margin(Decimal(100), Decimal(-101))
+    assert calculate_selling_from_margin(Decimal(100), Decimal(-100)) == Decimal("0.00")
     with pytest.raises(ValueError):
-        calculate_sub_prices(Decimal("-10"), is_weight_based=True)
+        calculate_sub_prices(Decimal(-10), is_weight_based=True)

@@ -1,7 +1,8 @@
 """Lightweight retry helper for transient Supabase/network errors."""
 
 import time
-from typing import Callable, TypeVar
+from collections.abc import Callable
+from typing import TypeVar
 
 T = TypeVar("T")
 TRANSIENT_EXCEPTIONS = (TimeoutError, ConnectionError, OSError)
