@@ -1,10 +1,12 @@
-const CACHE_NAME = "shopprice-v1";
+const CACHE_NAME = "shopprice-v2";
 const STATIC_ASSETS = [
   "/",
   "/offline",
   "/static/css/styles.css",
   "/static/js/app.js",
-  "/static/manifest.json"
+  "/static/manifest.json",
+  "/static/icons/icon-192.png",
+  "/static/icons/icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {

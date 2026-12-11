@@ -31,8 +31,13 @@ def test_offline_page_renders():
 def test_pwa_manifest_and_sw():
     manifest = client.get("/static/manifest.json")
     assert manifest.status_code == 200
-    assert manifest.json()["short_name"] == "ShopPrice"
+    data = manifest.json()
+    assert data["short_name"] == "ShopPrice"
+    for icon in data["icons"]:
+        res = client.get(icon["src"])
+        assert res.status_code == 200
+        assert res.headers.get("content-type", "").startswith("image/png")
 
     sw = client.get("/static/sw.js")
     assert sw.status_code == 200
-    assert "shopprice-v1" in sw.text
+    assert "shopprice-v2" in sw.text
