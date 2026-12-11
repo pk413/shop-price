@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -45,6 +45,12 @@ app.include_router(auth.router)
 app.include_router(home.router)
 app.include_router(admin.router)
 app.include_router(metrics.router)
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> FileResponse:
+    """Serve the 192x192 PNG icon for /favicon.ico requests."""
+    return FileResponse(BASE_DIR / "static" / "icons" / "icon-192.png", media_type="image/png")
 
 
 @app.api_route("/health", methods=["GET", "HEAD"])
