@@ -8,7 +8,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, Query, Request, UploadFile
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from app.db import get_supabase_client
@@ -112,6 +112,96 @@ def _load_admin_context(
         "filter_vendor": filter_vendor or "",
         "error": error,
     }
+
+
+@router.get("/suggestions/products")
+def suggest_products(request: Request, q: str = Query(default="")) -> JSONResponse:
+    """Return matching products with latest log fields for admin autocomplete."""
+    user = get_current_user(request)
+    if not user:
+        return JSONResponse({"products": []}, status_code=401)
+    token = request.cookies.get(SESSION_COOKIE)
+    client = _get_authed_client(user["id"], access_token=token)
+    if client is None:
+        return JSONResponse({"products": []})
+    query = q.strip().lower()
+    try:
+        prods = (
+            client.table("products")
+            .select("id, name, category_id, unit_type, image_url")
+            .eq("user_id", user["id"])
+            .execute()
+        ).data or []
+        if query:
+            prods = [p for p in prods if query in (p.get("name") or "").lower()]
+        prods = prods[:15]
+        logs = (
+            client.table("purchase_logs")
+            .select("product_id, vendor_name, bulk_format, quantity_per_bulk, margin_percent")
+            .eq("user_id", user["id"])
+            .order("purchase_date", desc=True)
+            .order("created_at", desc=True)
+            .limit(200)
+            .execute()
+        ).data or []
+        latest_log: dict[str, dict] = {}
+        for row in logs:
+            pid = row.get("product_id")
+            if pid and pid not in latest_log:
+                latest_log[pid] = row
+        results = []
+        for p in prods:
+            log = latest_log.get(p["id"], {})
+            results.append(
+                {
+                    "name": p["name"],
+                    "category_id": p.get("category_id") or "",
+                    "unit_type": p.get("unit_type") or "kg",
+                    "has_image": bool((p.get("image_url") or "").strip()),
+                    "vendor_name": log.get("vendor_name") or "",
+                    "bulk_format": log.get("bulk_format") or "bag",
+                    "quantity_per_bulk": str(log.get("quantity_per_bulk") or ""),
+                    "margin_percent": str(log.get("margin_percent") or ""),
+                }
+            )
+        return JSONResponse({"products": results})
+    except Exception as exc:
+        logger.warning("Product suggestion lookup failed: %s", exc)
+        return JSONResponse({"products": []})
+
+
+@router.get("/suggestions/vendors")
+def suggest_vendors(request: Request, q: str = Query(default="")) -> JSONResponse:
+    """Return matching vendor names when query has at least 3 characters."""
+    user = get_current_user(request)
+    if not user:
+        return JSONResponse({"vendors": []}, status_code=401)
+    query = q.strip().lower()
+    if len(query) < 3:
+        return JSONResponse({"vendors": []})
+    token = request.cookies.get(SESSION_COOKIE)
+    client = _get_authed_client(user["id"], access_token=token)
+    if client is None:
+        return JSONResponse({"vendors": []})
+    try:
+        rows = (
+            client.table("purchase_logs")
+            .select("vendor_name")
+            .eq("user_id", user["id"])
+            .limit(200)
+            .execute()
+        ).data or []
+        seen: set[str] = set()
+        vendors: list[str] = []
+        for row in rows:
+            v = (row.get("vendor_name") or "").strip()
+            if v and query in v.lower() and v.lower() not in seen:
+                seen.add(v.lower())
+                vendors.append(v)
+        return JSONResponse({"vendors": vendors[:15]})
+    except Exception as exc:
+        logger.warning("Vendor suggestion lookup failed: %s", exc)
+        return JSONResponse({"vendors": []})
 
 
 @router.get("", response_class=HTMLResponse)
@@ -312,7 +402,7 @@ def log_purchase(
             clean_prod = product_name.strip()
             all_prods = (
                 client.table("products")
-                .select("id, name")
+                .select("id, name, image_url")
                 .eq("user_id", user["id"])
                 .execute()
             )
@@ -322,6 +412,34 @@ def log_purchase(
             )
             if matched:
                 product_id = matched["id"]
+                has_existing_image = bool((matched.get("image_url") or "").strip())
+                has_new_upload = bool(product_image and product_image.filename)
+                has_form_url = bool((image_url or "").strip())
+                if not has_existing_image and not has_new_upload and not has_form_url:
+                    ctx = _load_admin_context(
+                        user["id"],
+                        access_token=token,
+                        error="Please upload a product image before updating this product.",
+                    )
+                    return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
+                if not has_existing_image and has_new_upload:
+                    img_bytes = product_image.file.read()
+                    if img_bytes:
+                        try:
+                            new_url = upload_product_image(
+                                client, user["id"], img_bytes, product_image.content_type or ""
+                            )
+                        except ValueError as exc:
+                            ctx = _load_admin_context(
+                                user["id"], access_token=token, error=str(exc)
+                            )
+                            return templates.TemplateResponse(
+                                request, "admin.html", ctx, status_code=400
+                            )
+                        if new_url:
+                            client.table("products").update({"image_url": new_url}).eq(
+                                "id", product_id
+                            ).eq("user_id", user["id"]).execute()
             else:
                 uploaded_url = (image_url or "").strip() or None
                 if product_image and product_image.filename:

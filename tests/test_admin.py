@@ -37,7 +37,7 @@ def test_admin_renders_for_authenticated_user():
 def test_admin_log_box_packaging_uses_multiplier():
     mock_client = MagicMock()
     mock_client.table.return_value.select.return_value.eq.return_value.execute.return_value = SimpleNamespace(
-        data=[{"id": "p1", "name": "Mysore Sandal Soap"}]
+        data=[{"id": "p1", "name": "Mysore Sandal Soap", "image_url": "https://cdn.example.com/soap.png"}]
     )
     mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value.order.return_value.limit.return_value.execute.return_value = SimpleNamespace(data=[])
 
@@ -66,3 +66,59 @@ def test_admin_log_box_packaging_uses_multiplier():
     assert inserted["unit_cost_price"] == "30.00"
     assert inserted["vendor_bulk_price"] == "1080"
     assert inserted["selling_price_per_unit"] == "33.00"
+
+
+def test_admin_product_and_vendor_suggestions():
+    mock_client = MagicMock()
+    mock_client.table.return_value.select.return_value.eq.return_value.execute.return_value = SimpleNamespace(
+        data=[{"id": "p1", "name": "Toor Dal", "category_id": "c1", "unit_type": "kg", "image_url": ""}]
+    )
+    mock_client.table.return_value.select.return_value.eq.return_value.order.return_value.order.return_value.limit.return_value.execute.return_value = SimpleNamespace(
+        data=[{"product_id": "p1", "vendor_name": "Sri Balaji", "bulk_format": "bag", "quantity_per_bulk": "30", "margin_percent": 15.0}]
+    )
+    mock_client.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = SimpleNamespace(
+        data=[{"vendor_name": "Sri Balaji"}, {"vendor_name": "Metro Cash"}]
+    )
+
+    with patch("app.routers.admin.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}), \
+         patch("app.routers.admin._get_authed_client", return_value=mock_client):
+        prod_res = client.get("/admin/suggestions/products?q=toor")
+        assert prod_res.status_code == 200
+        prods = prod_res.json()["products"]
+        assert len(prods) == 1
+        assert prods[0]["vendor_name"] == "Sri Balaji"
+        assert prods[0]["has_image"] is False
+
+        short_v = client.get("/admin/suggestions/vendors?q=sr")
+        assert short_v.status_code == 200
+        assert short_v.json()["vendors"] == []
+
+        long_v = client.get("/admin/suggestions/vendors?q=sri")
+        assert long_v.status_code == 200
+        assert long_v.json()["vendors"] == ["Sri Balaji"]
+
+
+def test_admin_log_requires_image_when_existing_product_has_none():
+    mock_client = MagicMock()
+    mock_client.table.return_value.select.return_value.eq.return_value.execute.return_value = SimpleNamespace(
+        data=[{"id": "p1", "name": "Toor Dal", "image_url": ""}]
+    )
+    with patch("app.routers.admin.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}), \
+         patch("app.routers.admin._get_authed_client", return_value=mock_client):
+        client.cookies.set("csrf_token", "test-csrf-token")
+        res = client.post(
+            "/admin/log",
+            data={
+                "purchase_date": "2026-12-10",
+                "product_name": "Toor Dal",
+                "vendor_name": "Sri Balaji",
+                "bulk_format": "bag",
+                "vendor_bulk_price": "3000",
+                "quantity_per_bulk": "30",
+                "unit_type": "kg",
+                "margin_percent": "15",
+                "csrf_token": "test-csrf-token",
+            },
+        )
+    assert res.status_code == 400
+    assert "please upload a product image" in res.text.lower()
