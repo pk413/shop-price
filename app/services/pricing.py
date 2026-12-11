@@ -1,5 +1,6 @@
 """Core pricing, margin auto-adjustment, sub-unit, and trend calculation engine."""
 
+import math
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
@@ -53,16 +54,16 @@ def calculate_margin_from_selling(unit_cost: Decimal, selling_price: Decimal) ->
 def calculate_sub_prices(
     selling_price_per_unit: Decimal, is_weight_based: bool = True
 ) -> dict[str, Decimal]:
-    """Compute 500, 250, and 100 sub-unit prices for weight/volume items."""
+    """Compute 500, 250, and 100 sub-unit prices rounded up to whole Rupees via math.ceil."""
     _require_finite(selling_price_per_unit, "selling_price_per_unit")
     if selling_price_per_unit < 0:
         raise ValueError("selling_price_per_unit must be non-negative")
     if not is_weight_based:
         return {}
     return {
-        "500": _round_currency(selling_price_per_unit * Decimal("0.50")),
-        "250": _round_currency(selling_price_per_unit * Decimal("0.25")),
-        "100": _round_currency(selling_price_per_unit * Decimal("0.10")),
+        "500": Decimal(math.ceil(selling_price_per_unit * Decimal("0.50"))),
+        "250": Decimal(math.ceil(selling_price_per_unit * Decimal("0.25"))),
+        "100": Decimal(math.ceil(selling_price_per_unit * Decimal("0.10"))),
     }
 
 
