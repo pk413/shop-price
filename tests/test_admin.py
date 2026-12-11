@@ -43,6 +43,7 @@ def test_admin_log_box_packaging_uses_multiplier():
 
     with patch("app.routers.admin.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}), \
          patch("app.routers.admin._get_authed_client", return_value=mock_client):
+        client.cookies.set("csrf_token", "test-csrf-token")
         res = client.post(
             "/admin/log",
             data={
@@ -55,6 +56,7 @@ def test_admin_log_box_packaging_uses_multiplier():
                 "items_per_sheet": "12",
                 "unit_type": "pcs",
                 "margin_percent": "10",
+                "csrf_token": "test-csrf-token",
             },
             follow_redirects=False,
         )

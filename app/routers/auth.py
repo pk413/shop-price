@@ -12,6 +12,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.config import get_settings
 from app.db import get_supabase_client
+from app.security import verify_csrf_token
 
 router = APIRouter()
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -90,8 +91,10 @@ def login_submit(
     request: Request,
     email: str = Form(...),
     password: str = Form(...),
+    csrf_token: str | None = Form(default=None),
 ):
     """Authenticate user with Supabase Auth and set HttpOnly session cookie."""
+    verify_csrf_token(request, csrf_token)
     if _is_cross_site(request):
         return templates.TemplateResponse(
             request,
@@ -154,8 +157,10 @@ def register_submit(
     request: Request,
     email: str = Form(...),
     password: str = Form(...),
+    csrf_token: str | None = Form(default=None),
 ):
     """Register a new store owner account with Supabase Auth."""
+    verify_csrf_token(request, csrf_token)
     if _is_cross_site(request):
         return templates.TemplateResponse(
             request,
@@ -228,8 +233,12 @@ def register_submit(
 
 
 @router.post("/logout")
-async def logout() -> RedirectResponse:
+async def logout(
+    request: Request,
+    csrf_token: str | None = Form(default=None),
+) -> RedirectResponse:
     """Clear session cookie and redirect to Home."""
+    verify_csrf_token(request, csrf_token)
     response = RedirectResponse(url="/", status_code=303)
     response.delete_cookie(SESSION_COOKIE)
     return response
