@@ -1,23 +1,24 @@
-"""Lightweight Supabase keep-alive scheduler to prevent project sleep."""
+"""Lightweight 6-hour throttled Supabase keep-alive for /health probes."""
 
 import logging
+import threading
+import time
 
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
-
-from app.config import get_settings
 from app.db import get_supabase_client
 
 logger = logging.getLogger(__name__)
-scheduler = AsyncIOScheduler()
+THROTTLE_SECONDS = 21600  # 6 hours
+_LOCK = threading.Lock()
+_LAST_PING_TS: float | None = None
 
 
 def ping_supabase() -> bool:
     """Execute a lightweight query against Supabase to keep it active."""
-    client = get_supabase_client(use_service_role=False)
-    if client is None:
-        logger.debug("Supabase not configured; skipping keep-alive ping.")
-        return False
     try:
+        client = get_supabase_client(use_service_role=False)
+        if client is None:
+            logger.debug("Supabase not configured; skipping keep-alive ping.")
+            return False
         client.table("categories").select("id").limit(1).execute()
         logger.debug("Supabase keep-alive ping succeeded.")
         return True
@@ -26,21 +27,12 @@ def ping_supabase() -> bool:
         return False
 
 
-def start_keepalive() -> None:
-    """Start the periodic keep-alive job if not already running."""
-    settings = get_settings()
-    if not scheduler.running:
-        scheduler.add_job(
-            ping_supabase,
-            "interval",
-            minutes=settings.keepalive_interval_minutes,
-            id="supabase_keepalive",
-            replace_existing=True,
-        )
-        scheduler.start()
-
-
-def stop_keepalive() -> None:
-    """Shut down the keep-alive scheduler cleanly."""
-    if scheduler.running:
-        scheduler.shutdown(wait=False)
+def ping_supabase_throttled(now: float | None = None) -> bool:
+    """Ping Supabase at most once every 6 hours (21,600s) on /health requests."""
+    global _LAST_PING_TS
+    current = time.monotonic() if now is None else now
+    with _LOCK:
+        if _LAST_PING_TS is not None and (current - _LAST_PING_TS) < THROTTLE_SECONDS:
+            return False
+        _LAST_PING_TS = current
+    return ping_supabase()
