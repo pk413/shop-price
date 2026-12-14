@@ -102,9 +102,11 @@ def home_page(
     products, categories, load_error = _fetch_home_data(
         q=q, category=category, access_token=request.cookies.get(SESSION_COOKIE)
     )
+    is_htmx = request.headers.get("HX-Request", "").lower() == "true"
+    template_name = "partials/product_grid.html" if is_htmx else "home.html"
     return templates.TemplateResponse(
         request,
-        "home.html",
+        template_name,
         {
             "active_page": "home",
             "products": products,
@@ -113,4 +115,5 @@ def home_page(
             "selected_category": category or "",
             "load_error": load_error,
         },
+        headers={"Vary": "HX-Request"},
     )

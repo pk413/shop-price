@@ -66,3 +66,15 @@ def test_admin_log_box_packaging_uses_multiplier():
     assert inserted["unit_cost_price"] == "30.00"
     assert inserted["vendor_bulk_price"] == "1080"
     assert inserted["selling_price_per_unit"] == "33.00"
+
+
+def test_htmx_js_served_and_admin_partial_swap():
+    js_res = client.get("/static/js/htmx.min.js")
+    assert js_res.status_code == 200
+
+    with patch("app.routers.admin.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}):
+        res_htmx = client.get("/admin", headers={"HX-Request": "true"})
+    assert res_htmx.status_code == 200
+    assert res_htmx.headers.get("vary") == "HX-Request"
+    assert 'id="logs-table"' in res_htmx.text
+    assert "<html" not in res_htmx.text.lower()
