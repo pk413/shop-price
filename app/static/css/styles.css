@@ -1,16 +1,48 @@
 :root {
+  /* Surfaces */
   --bg: #FAF8F5;
   --surface: #FFFFFF;
-  --text: #1A1A1A;
-  --text-muted: #525252;
-  --primary: #1B4332;
-  --primary-hover: #143326;
-  --border: #D4D0C8;
-  --hike: #B91C1C;
-  --drop: #15803D;
-  --stable: #4B5563;
+  --surface-subtle: #F1F5F9;
+  --border: #94A3B8;
+  --border-strong: #475569;
+
+  /* Ink & Primary Brand (Kirana Forest Green - WCAG AAA) */
+  --text: #111827;
+  --text-muted: #334155;
+  --primary: #143628;
+  --primary-hover: #0F291E;
+  --primary-tint: #E6F0EC;
+
+  /* Semantic Trend Tokens */
+  --hike-text: #7F1D1D;
+  --hike-bg: #FEF2F2;
+  --hike-border: #DC2626;
+  --hike: var(--hike-text);
+
+  --drop-text: #14532D;
+  --drop-bg: #F0FDF4;
+  --drop-border: #16A34A;
+  --drop: var(--drop-text);
+
+  --stable-text: #1E293B;
+  --stable-bg: #F1F5F9;
+  --stable-border: #64748B;
+  --stable: var(--stable-text);
+
+  /* Offline / Alert Tokens */
+  --offline-text: #78350F;
+  --offline-bg: #FEF3C7;
+  --offline-border: #D97706;
+
+  /* Radii, Spacing & Touch Ergonomics */
   --radius: 12px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
   --touch-min: 48px;
+  --touch-primary: 56px;
+  --gap-sm: 8px;
+  --gap-md: 16px;
+  --gap-lg: 24px;
 }
 
 * {
@@ -34,6 +66,15 @@ select,
 .pill,
 .bottom-nav a {
   min-height: var(--touch-min);
+}
+
+button[type="submit"] {
+  min-height: var(--touch-primary);
+}
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .tabular-nums {
