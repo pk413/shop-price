@@ -17,7 +17,10 @@
     </div>
     <div>
       <label for="product_name" style="font-weight: 600; display: block;">Product Name</label>
-      <input id="product_name" name="product_name" type="text" required placeholder="e.g. Toor Dal" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+      <div style="position: relative;">
+        <input id="product_name" name="product_name" type="text" autocomplete="off" required placeholder="e.g. Toor Dal" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+        <div id="product-dropdown" role="listbox" aria-label="Product suggestions" style="display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 50; background: #fff; border: 1px solid var(--border); border-radius: 8px; max-height: 240px; overflow-y: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.12);"></div>
+      </div>
     </div>
     <div>
       <label for="category_id" style="font-weight: 600; display: block;">Category</label>
@@ -30,7 +33,7 @@
     </div>
     <div>
       <label for="product_classification" style="font-weight: 600; display: block;">Product Classification *</label>
-      <select id="product_classification" name="product_classification" onchange="syncUnitOptions()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
+      <select id="product_classification" name="product_classification" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
         <option value="weight">Weight / Volume (kg / L)</option>
         <option value="individual">Individual Item (piece / packet / sheet)</option>
       </select>
@@ -45,7 +48,10 @@
     </div>
     <div>
       <label for="vendor_name" style="font-weight: 600; display: block;">Vendor / Supplier Name *</label>
-      <input id="vendor_name" name="vendor_name" type="text" required placeholder="e.g. Sri Balaji Wholesalers" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+      <div style="position: relative;">
+        <input id="vendor_name" name="vendor_name" type="text" autocomplete="off" required placeholder="e.g. Sri Balaji Wholesalers" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+        <div id="vendor-dropdown" role="listbox" aria-label="Vendor suggestions" style="display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 50; background: #fff; border: 1px solid var(--border); border-radius: 8px; max-height: 240px; overflow-y: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.12);"></div>
+      </div>
     </div>
     <div>
       <label for="bulk_format" style="font-weight: 600; display: block;">Vendor Goods Packaging Type *</label>
@@ -58,15 +64,15 @@
     </div>
     <div id="pkg_qty_wrap">
       <label for="quantity_per_bulk" style="font-weight: 600; display: block;">Package Quantity / Count *</label>
-      <input id="quantity_per_bulk" name="quantity_per_bulk" type="number" step="0.001" min="0.001" placeholder="e.g. 30 (kg) or 16 (pouches)" oninput="recalcFromCost()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+      <input id="quantity_per_bulk" name="quantity_per_bulk" type="number" step="0.001" min="0.001" placeholder="e.g. 30 (kg) or 16 (pouches)" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
     </div>
     <div id="sheet_num_wrap" style="display: none;">
       <label id="num_sheets_label" for="num_sheets" style="font-weight: 600; display: block;">Number of Sheets Purchased *</label>
-      <input id="num_sheets" name="num_sheets" type="number" step="1" min="1" placeholder="e.g. 2" oninput="recalcFromCost()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+      <input id="num_sheets" name="num_sheets" type="number" step="1" min="1" placeholder="e.g. 2" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
     </div>
     <div id="sheet_items_wrap" style="display: none;">
       <label id="items_per_sheet_label" for="items_per_sheet" style="font-weight: 600; display: block;">Items per Sheet *</label>
-      <input id="items_per_sheet" name="items_per_sheet" type="number" step="1" min="1" placeholder="e.g. 24" oninput="recalcFromCost()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+      <input id="items_per_sheet" name="items_per_sheet" type="number" step="1" min="1" placeholder="e.g. 24" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
       <small id="total_pieces_hint" style="color: var(--primary); font-weight: 600;">Total pieces: 0</small>
     </div>
     <div>
@@ -95,6 +101,7 @@
     <div style="grid-column: 1 / -1;">
       <label for="product_image" style="font-weight: 600; display: block; margin-bottom: 6px;">Product Image (Upload or Camera Capture)</label>
       <input id="product_image" name="product_image" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" style="width: 100%; min-height: 48px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
+      <small id="image-required-hint" style="display: none; color: var(--hike-text); font-weight: 600;">This product has no saved image. Please upload one before updating.</small>
     </div>
     <div style="grid-column: 1 / -1;">
       <button type="submit" style="width: 100%; min-height: 50px; background: var(--primary); color: #fff; font-weight: 700; font-size: 1.05rem; border: none; border-radius: 8px; cursor: pointer;">
@@ -145,4 +152,5 @@
 
   {% include "partials/logs_table.html" %}
 </section>
+<script id="admin-autocomplete-seed" type="application/json">{{ {"products": autocomplete_products | default([]), "vendors": autocomplete_vendors | default([])} | tojson }}</script>
 {% endblock %}

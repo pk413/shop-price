@@ -8,7 +8,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, Query, Request, UploadFile
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from app.db import get_supabase_client
@@ -38,6 +38,70 @@ def _get_authed_client(user_id: str, access_token: str | None = None):
     return get_supabase_client(use_service_role=True) or get_supabase_client(use_service_role=False)
 
 
+def _build_autocomplete_payload(
+    products_rows: list[dict], log_rows: list[dict]
+) -> tuple[list[dict], list[str]]:
+    """Build product autofill records and unique vendor names from DB rows."""
+    latest_by_pid: dict[str, dict] = {}
+    vendors: list[str] = []
+    seen_vendors: set[str] = set()
+
+    for row in log_rows:
+        pid = row.get("product_id")
+        if pid and pid not in latest_by_pid:
+            latest_by_pid[pid] = row
+        vendor = (row.get("vendor_name") or "").strip()
+        if vendor and vendor.lower() not in seen_vendors:
+            seen_vendors.add(vendor.lower())
+            vendors.append(vendor)
+
+    products_out: list[dict] = []
+    for prod in products_rows:
+        log = latest_by_pid.get(prod.get("id", ""), {})
+        unit_type = (prod.get("unit_type") or "kg").strip()
+        is_weight = prod.get("is_weight_based")
+        if is_weight is None:
+            is_weight = unit_type in ("kg", "g", "L", "ml")
+        qty_val = log.get("quantity_per_bulk")
+        margin_val = log.get("margin_percent")
+        products_out.append(
+            {
+                "name": prod.get("name") or "",
+                "category_id": prod.get("category_id") or "",
+                "classification": "weight" if is_weight else "individual",
+                "unit_type": unit_type,
+                "has_image": bool((prod.get("image_url") or "").strip()),
+                "vendor_name": log.get("vendor_name") or "",
+                "bulk_format": log.get("bulk_format") or "bag",
+                "quantity_per_bulk": "" if qty_val is None else str(qty_val),
+                "margin_percent": "" if margin_val is None else str(margin_val),
+            }
+        )
+    return products_out, vendors
+
+
+def _fetch_autocomplete_for_user(client, user_id: str) -> tuple[list[dict], list[str]]:
+    """Fetch user's products and latest purchase log metadata for autocomplete."""
+    if client is None:
+        return [], []
+    prod_rows = (
+        client.table("products")
+        .select("id, name, category_id, unit_type, is_weight_based, image_url")
+        .eq("user_id", user_id)
+        .execute()
+    ).data or []
+    log_rows = (
+        client.table("purchase_logs")
+        .select("product_id, vendor_name, bulk_format, quantity_per_bulk, margin_percent")
+        .eq("user_id", user_id)
+        .order("purchase_date", desc=True)
+        .order("created_at", desc=True)
+        .limit(300)
+        .execute()
+    ).data or []
+    return _build_autocomplete_payload(prod_rows, log_rows)
+
+
 def _load_admin_context(
     user_id: str,
     access_token: str | None = None,
@@ -48,6 +112,8 @@ def _load_admin_context(
 ) -> dict:
     client = _get_authed_client(user_id, access_token=access_token)
     categories, logs = [], []
+    autocomplete_products: list[dict] = []
+    autocomplete_vendors: list[str] = []
     if client is not None:
         try:
             cat_res = (
@@ -61,11 +127,12 @@ def _load_admin_context(
 
             prod_res = (
                 client.table("products")
-                .select("id, name, unit_type")
+                .select("id, name, category_id, unit_type, is_weight_based, image_url")
                 .eq("user_id", user_id)
                 .execute()
             )
-            prod_map = {p["id"]: p["name"] for p in (prod_res.data or [])}
+            prod_rows = prod_res.data or []
+            prod_map = {p["id"]: p["name"] for p in prod_rows}
 
             prod_filter = (filter_product or "").strip().lower()
             matching_ids = [
@@ -99,6 +166,14 @@ def _load_admin_context(
                     pname = prod_map.get(row["product_id"], "Unknown")
                     logs.append({**row, "product_name": pname})
                 logs = enrich_logs_with_previous(logs)
+            if filter_date or filter_product or filter_vendor or len(logs) >= 100:
+                autocomplete_products, autocomplete_vendors = _fetch_autocomplete_for_user(
+                    client, user_id
+                )
+            else:
+                autocomplete_products, autocomplete_vendors = _build_autocomplete_payload(
+                    prod_rows, logs
+                )
         except Exception as exc:
             logger.warning("Failed to load admin data: %s", exc)
 
@@ -107,11 +182,52 @@ def _load_admin_context(
         "today": date.today().isoformat(),
         "categories": categories,
         "logs": logs,
+        "autocomplete_products": autocomplete_products,
+        "autocomplete_vendors": autocomplete_vendors,
         "filter_date": filter_date or "",
         "filter_product": filter_product or "",
         "filter_vendor": filter_vendor or "",
         "error": error,
     }
+
+
+@router.get("/suggestions/products")
+def suggest_products(request: Request, q: str = Query(default="", max_length=100)) -> JSONResponse:
+    """Return matching products with latest log fields for admin autocomplete."""
+    user = get_current_user(request)
+    if not user:
+        return JSONResponse({"products": []}, status_code=401)
+    token = request.cookies.get(SESSION_COOKIE)
+    client = _get_authed_client(user["id"], access_token=token)
+    query = q.strip().lower()
+    try:
+        products, _ = _fetch_autocomplete_for_user(client, user["id"])
+        if query:
+            products = [p for p in products if query in p["name"].lower()]
+        return JSONResponse({"products": products[:100]})
+    except Exception as exc:
+        logger.warning("Product suggestion lookup failed: %s", exc)
+        return JSONResponse({"products": []})
+
+
+@router.get("/suggestions/vendors")
+def suggest_vendors(request: Request, q: str = Query(default="", max_length=100)) -> JSONResponse:
+    """Return matching vendor names when query has at least 3 characters."""
+    user = get_current_user(request)
+    if not user:
+        return JSONResponse({"vendors": []}, status_code=401)
+    query = q.strip().lower()
+    if len(query) < 3:
+        return JSONResponse({"vendors": []})
+    token = request.cookies.get(SESSION_COOKIE)
+    client = _get_authed_client(user["id"], access_token=token)
+    try:
+        _, vendors = _fetch_autocomplete_for_user(client, user["id"])
+        matches = [v for v in vendors if query in v.lower()]
+        return JSONResponse({"vendors": matches[:50]})
+    except Exception as exc:
+        logger.warning("Vendor suggestion lookup failed: %s", exc)
+        return JSONResponse({"vendors": []})
 
 
 @router.get("", response_class=HTMLResponse)
@@ -316,7 +432,7 @@ def log_purchase(
             clean_prod = product_name.strip()
             all_prods = (
                 client.table("products")
-                .select("id, name")
+                .select("id, name, image_url")
                 .eq("user_id", user["id"])
                 .execute()
             )
@@ -324,26 +440,56 @@ def log_purchase(
                 (p for p in (all_prods.data or []) if p["name"].strip().lower() == clean_prod.lower()),
                 None,
             )
-            if matched:
-                product_id = matched["id"]
-            else:
-                uploaded_url = (image_url or "").strip() or None
+            def _maybe_upload_image() -> str | None:
                 if product_image and product_image.filename:
                     img_bytes = product_image.file.read()
                     if img_bytes:
-                        try:
-                            new_url = upload_product_image(
-                                client, user["id"], img_bytes, product_image.content_type or ""
-                            )
-                        except ValueError as exc:
-                            ctx = _load_admin_context(
-                                user["id"], access_token=token, error=str(exc)
-                            )
-                            return templates.TemplateResponse(
-                                request, "admin.html", ctx, status_code=400
-                            )
-                        if new_url:
-                            uploaded_url = new_url
+                        return upload_product_image(
+                            client, user["id"], img_bytes, product_image.content_type or ""
+                        )
+                return None
+
+            if matched:
+                product_id = matched["id"]
+                has_existing_image = bool((matched.get("image_url") or "").strip())
+                has_new_upload = bool(product_image and product_image.filename)
+                form_img_url = (image_url or "").strip() or None
+                if not has_existing_image and not has_new_upload and not form_img_url:
+                    ctx = _load_admin_context(
+                        user["id"],
+                        access_token=token,
+                        error="Please upload a product image before updating this product.",
+                    )
+                    return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
+                if not has_existing_image:
+                    try:
+                        new_url = _maybe_upload_image() or form_img_url
+                    except ValueError as exc:
+                        ctx = _load_admin_context(user["id"], access_token=token, error=str(exc))
+                        return templates.TemplateResponse(
+                            request, "admin.html", ctx, status_code=400
+                        )
+                    if not new_url:
+                        ctx = _load_admin_context(
+                            user["id"],
+                            access_token=token,
+                            error="Please upload a product image before updating this product.",
+                        )
+                        return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
+                    client.table("products").update({"image_url": new_url}).eq(
+                        "id", product_id
+                    ).eq("user_id", user["id"]).execute()
+            else:
+                uploaded_url = (image_url or "").strip() or None
+                try:
+                    new_url = _maybe_upload_image()
+                    if new_url:
+                        uploaded_url = new_url
+                except ValueError as exc:
+                    ctx = _load_admin_context(user["id"], access_token=token, error=str(exc))
+                    return templates.TemplateResponse(
+                        request, "admin.html", ctx, status_code=400
+                    )
                 prod_insert = (
                     client.table("products")
                     .insert(

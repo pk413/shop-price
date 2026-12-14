@@ -113,3 +113,194 @@ document.addEventListener("DOMContentLoaded", () => {
   marginInput?.addEventListener("input", recalcSelling);
   sellingInput?.addEventListener("input", recalcMargin);
 });
+
+// Admin Product & Vendor Autocomplete + Auto-fill + Conditional Image Prompt (Issue #42)
+document.addEventListener("DOMContentLoaded", () => {
+  const prodInput = document.getElementById("product_name");
+  const prodDropdown = document.getElementById("product-dropdown");
+  const vendorInput = document.getElementById("vendor_name");
+  const vendorDropdown = document.getElementById("vendor-dropdown");
+  const imgInput = document.getElementById("product_image");
+  const imgHint = document.getElementById("image-required-hint");
+
+  if (!prodInput || !prodDropdown) return;
+
+  const productCache = new Map();
+  let vendorCache = [];
+
+  // Seed instantly from embedded JSON (no latency, works with existing DB records)
+  const seedEl = document.getElementById("admin-autocomplete-seed");
+  if (seedEl) {
+    try {
+      const seed = JSON.parse(seedEl.textContent || "{}");
+      for (const item of seed.products || []) {
+        if (item.name) productCache.set(item.name.toLowerCase(), item);
+      }
+      if (Array.isArray(seed.vendors)) {
+        vendorCache = seed.vendors;
+      }
+    } catch (_) {
+      // Ignore malformed seed JSON
+    }
+  }
+
+  const applyProductAutofill = (item) => {
+    const setVal = (id, val, eventName) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.value = val ?? "";
+      if (eventName) el.dispatchEvent(new Event(eventName, { bubbles: true }));
+    };
+
+    const hasValue = (v) => v !== undefined && v !== null && v !== "";
+
+    setVal("category_id", hasValue(item.category_id) ? item.category_id : "");
+    setVal("product_classification", item.classification || "weight", "change");
+    setVal("unit_type", item.unit_type || "kg");
+    setVal("vendor_name", hasValue(item.vendor_name) ? item.vendor_name : "");
+    const fmt = item.bulk_format || "bag";
+    setVal("bulk_format", fmt, "change");
+
+    const qtyStr = hasValue(item.quantity_per_bulk) ? String(item.quantity_per_bulk) : "";
+    if (fmt === "sheets" || fmt === "box") {
+      setVal("num_sheets", qtyStr ? "1" : "");
+      setVal("items_per_sheet", qtyStr, "input");
+      setVal("quantity_per_bulk", "");
+    } else {
+      setVal("quantity_per_bulk", qtyStr, "input");
+      setVal("num_sheets", "");
+      setVal("items_per_sheet", "");
+    }
+    setVal("margin_percent", hasValue(item.margin_percent) ? String(item.margin_percent) : "15.00", "input");
+
+    if (imgInput && imgHint) {
+      const needsImage = !item.has_image;
+      imgInput.required = needsImage;
+      imgHint.style.display = needsImage ? "block" : "none";
+    }
+  };
+
+  const renderDropdown = (dropdown, labels, onSelect) => {
+    dropdown.innerHTML = "";
+    if (!labels.length) {
+      dropdown.style.display = "none";
+      return;
+    }
+    for (const label of labels) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("role", "option");
+      btn.textContent = label;
+      btn.style.cssText =
+        "display:block;width:100%;text-align:left;padding:12px 14px;min-height:48px;" +
+        "border:none;border-bottom:1px solid #E2E8F0;background:#fff;color:#111827;" +
+        "cursor:pointer;font-size:18px;";
+      btn.addEventListener("mousedown", (e) => e.preventDefault());
+      btn.addEventListener("click", () => {
+        onSelect(label);
+        dropdown.style.display = "none";
+      });
+      dropdown.appendChild(btn);
+    }
+    dropdown.style.display = "block";
+  };
+
+  let prodReqSeq = 0;
+  let vendorReqSeq = 0;
+
+  const fetchProducts = async (q) => {
+    try {
+      const res = await fetch(`/admin/suggestions/products?q=${encodeURIComponent(q)}`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      const list = data.products || [];
+      for (const item of list) {
+        if (item.name) productCache.set(item.name.toLowerCase(), item);
+      }
+      return list;
+    } catch (_) {
+      return [];
+    }
+  };
+
+  // Keep cache synced on load as well
+  fetchProducts("");
+
+  const showMatchingProducts = async () => {
+    const seq = ++prodReqSeq;
+    const q = prodInput.value.trim();
+    const key = q.toLowerCase();
+    if (productCache.has(key)) {
+      applyProductAutofill(productCache.get(key));
+    } else if (imgInput && imgHint) {
+      imgInput.required = false;
+      imgHint.style.display = "none";
+    }
+    if (!q) {
+      prodDropdown.style.display = "none";
+      return;
+    }
+    let matches = Array.from(productCache.values()).filter((p) =>
+      p.name.toLowerCase().includes(key)
+    );
+    if (!matches.length) {
+      matches = await fetchProducts(q);
+      if (seq !== prodReqSeq || prodInput.value.trim().toLowerCase() !== key) return;
+      if (prodInput.parentElement && !prodInput.parentElement.contains(document.activeElement)) {
+        return;
+      }
+    }
+    renderDropdown(
+      prodDropdown,
+      matches.slice(0, 15).map((p) => p.name),
+      (selectedName) => {
+        prodInput.value = selectedName;
+        const item = productCache.get(selectedName.toLowerCase());
+        if (item) applyProductAutofill(item);
+      }
+    );
+  };
+
+  prodInput.addEventListener("input", showMatchingProducts);
+  prodInput.parentElement?.addEventListener("focusout", (e) => {
+    if (!prodInput.parentElement.contains(e.relatedTarget)) {
+      prodDropdown.style.display = "none";
+    }
+  });
+
+  if (vendorInput && vendorDropdown) {
+    vendorInput.addEventListener("input", async () => {
+      const seq = ++vendorReqSeq;
+      const q = vendorInput.value.trim();
+      if (q.length < 3) {
+        vendorDropdown.style.display = "none";
+        return;
+      }
+      const key = q.toLowerCase();
+      let matches = vendorCache.filter((v) => v.toLowerCase().includes(key));
+      try {
+        const res = await fetch(`/admin/suggestions/vendors?q=${encodeURIComponent(q)}`);
+        if (seq !== vendorReqSeq || vendorInput.value.trim().length < 3) return;
+        if (vendorInput.parentElement && !vendorInput.parentElement.contains(document.activeElement)) {
+          return;
+        }
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.vendors) && data.vendors.length) {
+            matches = data.vendors;
+          }
+        }
+      } catch (_) {
+        // Fall back to seeded vendorCache
+      }
+      renderDropdown(vendorDropdown, matches.slice(0, 15), (selectedVendor) => {
+        vendorInput.value = selectedVendor;
+      });
+    });
+    vendorInput.parentElement?.addEventListener("focusout", (e) => {
+      if (!vendorInput.parentElement.contains(e.relatedTarget)) {
+        vendorDropdown.style.display = "none";
+      }
+    });
+  }
+});
