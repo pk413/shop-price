@@ -59,3 +59,25 @@ def test_logout_clears_cookie():
     res = client.post("/logout", data={"csrf_token": "test-csrf"}, follow_redirects=False)
     assert res.status_code == 303
     assert res.headers["location"] == "/"
+
+
+def test_nav_hidden_when_unauthenticated_and_shown_when_logged_in():
+    for path in ("/login", "/"):
+        res = client.get(path)
+        assert res.status_code == 200
+        assert 'class="bottom-nav"' not in res.text
+
+    client.cookies.set("csrf_token", "test-csrf")
+    res_reg = client.post(
+        "/register",
+        data={"email": "owner@shop.com", "password": "short", "csrf_token": "test-csrf"},
+    )
+    assert res_reg.status_code == 400
+    assert 'class="bottom-nav"' not in res_reg.text
+
+    user = {"id": "u1", "email": "owner@shop.com"}
+    with patch("app.main.get_current_user", return_value=user), \
+         patch("app.routers.home.get_current_user", return_value=user):
+        res_auth = client.get("/")
+    assert res_auth.status_code == 200
+    assert 'class="bottom-nav"' in res_auth.text

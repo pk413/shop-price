@@ -39,11 +39,13 @@
     {% endblock %}
   </main>
 
+  {% if request.state.user %}
   <nav class="bottom-nav" aria-label="Main navigation">
     <a href="/" class="{% if active_page == 'home' %}active{% endif %}">Home</a>
     <a href="/admin" class="{% if active_page == 'admin' %}active{% endif %}">Admin</a>
     <a href="/metrics" class="{% if active_page == 'metrics' %}active{% endif %}">Metrics</a>
   </nav>
+  {% endif %}
 
   <script src="/static/js/htmx.min.js" defer></script>
   <script src="/static/js/app.js"></script>
