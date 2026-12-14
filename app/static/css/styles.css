@@ -28,6 +28,18 @@ body {
   padding-bottom: 84px;
 }
 
+button,
+input:not([type="hidden"]),
+select,
+.pill,
+.bottom-nav a {
+  min-height: var(--touch-min);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 .app-header {
   background: var(--primary);
   color: #FFFFFF;
