@@ -47,8 +47,15 @@ def _mock_home_supabase():
     return mock_client
 
 
+def test_home_unauthenticated_renders_login():
+    res = client.get("/")
+    assert res.status_code == 200
+    assert "Store Owner Sign In" in res.text
+
+
 def test_home_shows_active_categories_and_sub_prices():
-    with patch("app.routers.home.get_supabase_client", return_value=_mock_home_supabase()):
+    with patch("app.routers.home.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}), \
+         patch("app.routers.home.get_supabase_client", return_value=_mock_home_supabase()):
         res = client.get("/")
     assert res.status_code == 200
     assert "Toor Dal" in res.text
@@ -67,12 +74,13 @@ def test_home_search_filters_by_product_name():
 
 
 def test_home_htmx_partial_swap_and_vary_header():
-    res_full = client.get("/")
-    assert res_full.status_code == 200
-    assert res_full.headers.get("vary") == "HX-Request"
+    with patch("app.routers.home.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}):
+        res_full = client.get("/")
+        assert res_full.status_code == 200
+        assert res_full.headers.get("vary") == "HX-Request"
 
-    res_htmx = client.get("/", headers={"HX-Request": "true"})
-    assert res_htmx.status_code == 200
-    assert res_htmx.headers.get("vary") == "HX-Request"
-    assert 'id="product-grid"' in res_htmx.text
-    assert "<html" not in res_htmx.text.lower()
+        res_htmx = client.get("/", headers={"HX-Request": "true"})
+        assert res_htmx.status_code == 200
+        assert res_htmx.headers.get("vary") == "HX-Request"
+        assert 'id="product-grid"' in res_htmx.text
+        assert "<html" not in res_htmx.text.lower()

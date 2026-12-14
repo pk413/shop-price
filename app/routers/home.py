@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from app.db import get_supabase_client
-from app.routers.auth import SESSION_COOKIE
+from app.routers.auth import SESSION_COOKIE, get_current_user
 from app.services.pricing import calculate_sub_prices
 from app.services.storage import resolve_image_url
 
@@ -98,7 +98,15 @@ def home_page(
     q: str | None = Query(default=None, max_length=100),
     category: str | None = Query(default=None, max_length=60),
 ) -> HTMLResponse:
-    """Render the Home page with product-name search and dynamic category pills."""
+    """Render Sign-In when unauthenticated, or Home product lookup when authenticated."""
+    user = get_current_user(request)
+    if not user:
+        return templates.TemplateResponse(
+            request,
+            "auth.html",
+            {"active_page": "login", "error": None, "message": None},
+            headers={"Vary": "HX-Request"},
+        )
     products, categories, load_error = _fetch_home_data(
         q=q, category=category, access_token=request.cookies.get(SESSION_COOKIE)
     )
