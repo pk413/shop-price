@@ -49,7 +49,7 @@
     </div>
     <div>
       <label for="bulk_format" style="font-weight: 600; display: block;">Vendor Goods Packaging Type *</label>
-      <select id="bulk_format" name="bulk_format" onchange="togglePackagingFields()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
+      <select id="bulk_format" name="bulk_format" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
         <option value="bag">Bag (e.g. 30kg / 50kg rice, dal)</option>
         <option value="box">Box (e.g. 12 bottles, 24 soaps)</option>
         <option value="sheets">Sheet (e.g. 12 blisters, sachets)</option>
@@ -71,7 +71,7 @@
     </div>
     <div>
       <label for="vendor_bulk_price" style="font-weight: 600; display: block;">Total Vendor Invoice Price (₹) *</label>
-      <input id="vendor_bulk_price" name="vendor_bulk_price" type="number" step="0.01" min="0" required placeholder="e.g. 3560 or 2200" oninput="recalcFromCost()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+      <input id="vendor_bulk_price" name="vendor_bulk_price" type="number" step="0.01" min="0" required placeholder="e.g. 3560 or 2200" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
     </div>
     <div>
       <label for="unit_cost_display" style="font-weight: 600; display: block;">Cost / Unit (₹)</label>
@@ -82,12 +82,12 @@
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
         <div>
           <label for="margin_percent" style="font-weight: 600; display: block;">Profit Margin (%) ↔</label>
-          <input id="margin_percent" name="margin_percent" type="number" step="0.01" value="15.00" oninput="recalcSelling()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
+          <input id="margin_percent" name="margin_percent" type="number" step="0.01" value="15.00" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
           <small style="color: var(--text-muted);">Adjusting Margin % auto-updates Selling Price</small>
         </div>
         <div>
           <label for="selling_price_per_unit" style="font-weight: 600; display: block;">Selling Price per Unit (₹) ↔</label>
-          <input id="selling_price_per_unit" name="selling_price_per_unit" type="number" step="0.01" min="0" placeholder="e.g. 136.47" oninput="recalcMargin()" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
+          <input id="selling_price_per_unit" name="selling_price_per_unit" type="number" step="0.01" min="0" placeholder="e.g. 136.47" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
           <small style="color: var(--text-muted);">Adjusting Selling Price auto-recalculates Margin %</small>
         </div>
       </div>
