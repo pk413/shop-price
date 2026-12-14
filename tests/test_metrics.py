@@ -93,3 +93,12 @@ def test_metrics_passes_user_access_token_for_rls():
         res = client.get("/metrics", cookies={"shopprice_access_token": "jwt-metrics-123"})
     assert res.status_code == 200
     mock_get_db.assert_called_once_with(use_service_role=False, access_token="jwt-metrics-123")
+
+
+def test_metrics_htmx_partial_swap_and_vary_header():
+    with patch("app.routers.metrics.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}):
+        res_htmx = client.get("/metrics", headers={"HX-Request": "true"})
+    assert res_htmx.status_code == 200
+    assert res_htmx.headers.get("vary") == "HX-Request"
+    assert 'id="metrics-results"' in res_htmx.text
+    assert "<html" not in res_htmx.text.lower()

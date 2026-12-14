@@ -64,3 +64,15 @@ def test_home_search_filters_by_product_name():
         res = client.get("/?q=Rice")
     assert res.status_code == 200
     assert "Toor Dal" not in res.text
+
+
+def test_home_htmx_partial_swap_and_vary_header():
+    res_full = client.get("/")
+    assert res_full.status_code == 200
+    assert res_full.headers.get("vary") == "HX-Request"
+
+    res_htmx = client.get("/", headers={"HX-Request": "true"})
+    assert res_htmx.status_code == 200
+    assert res_htmx.headers.get("vary") == "HX-Request"
+    assert 'id="product-grid"' in res_htmx.text
+    assert "<html" not in res_htmx.text.lower()

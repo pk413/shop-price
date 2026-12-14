@@ -133,7 +133,11 @@ def admin_page(
         filter_product=filter_product,
         filter_vendor=filter_vendor,
     )
-    return templates.TemplateResponse(request, "admin.html", ctx)
+    is_htmx = request.headers.get("HX-Request", "").lower() == "true"
+    template_name = "partials/logs_table.html" if is_htmx else "admin.html"
+    return templates.TemplateResponse(
+        request, template_name, ctx, headers={"Vary": "HX-Request"}
+    )
 
 
 @router.get("/export")

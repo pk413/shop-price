@@ -96,9 +96,11 @@ def metrics_page(
             logger.warning("Failed to load metrics: %s", exc)
             load_error = True
 
+    is_htmx = request.headers.get("HX-Request", "").lower() == "true"
+    template_name = "partials/metrics_results.html" if is_htmx else "metrics.html"
     return templates.TemplateResponse(
         request,
-        "metrics.html",
+        template_name,
         {
             "active_page": "metrics",
             "products": products,
@@ -110,4 +112,5 @@ def metrics_page(
             "load_error": load_error or bool(date_error),
         },
         status_code=400 if date_error else 200,
+        headers={"Vary": "HX-Request"},
     )
