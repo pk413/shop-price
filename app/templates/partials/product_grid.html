@@ -20,12 +20,12 @@
           {{ item.category }}
         </span>
         <h2 style="font-size: 1.25rem; font-weight: 700;">{{ item.name }}</h2>
-        <p style="font-size: 1.4rem; font-weight: 800; color: var(--primary);">
+        <p class="tabular-nums" style="font-size: 1.5rem; font-weight: 800; color: var(--primary);">
           ₹{{ item.selling_price }} <span style="font-size: 0.95rem; font-weight: 600; color: var(--text-muted);">/ {{ item.unit_type }}</span>
         </p>
 
         {% if item.sub_prices %}
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); text-align: center;">
+        <div class="tabular-nums" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); text-align: center;">
           <div>
             <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">500</div>
             <div style="font-weight: 700;">₹{{ item.sub_prices["500"] }}</div>
