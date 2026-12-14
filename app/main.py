@@ -9,6 +9,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.config import get_settings
 from app.routers import admin, auth, home, metrics
+from app.routers.auth import get_current_user
 from app.security import CSRF_COOKIE_NAME, get_or_create_csrf_token, set_csrf_cookie
 from app.services.keepalive import ping_supabase_throttled
 
@@ -22,6 +23,7 @@ app = FastAPI(title="ShopPrice", version="0.1.0")
 async def security_and_csrf_middleware(request: Request, call_next):
     """Ensure CSRF cookie is set and attach defense-in-depth security headers."""
     token = get_or_create_csrf_token(request)
+    request.state.user = get_current_user(request)
     response = await call_next(request)
     if CSRF_COOKIE_NAME not in request.cookies:
         set_csrf_cookie(response, token)
