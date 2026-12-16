@@ -12,6 +12,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.config import get_settings
 from app.db import get_supabase_client
+from app.rbac import STORE_COOKIE
 from app.security import verify_csrf_token
 
 router = APIRouter()
@@ -262,4 +263,28 @@ async def logout(
             _USER_CACHE.pop(token, None)
     response = RedirectResponse(url="/", status_code=303)
     response.delete_cookie(SESSION_COOKIE)
+    return response
+
+
+@router.post("/stores/switch")
+async def switch_store(
+    request: Request,
+    store_id: str = Form(...),
+    csrf_token: str | None = Form(default=None),
+) -> RedirectResponse:
+    """Switch active store context for multi-store users."""
+    verify_csrf_token(request, csrf_token)
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    settings = get_settings()
+    response = RedirectResponse(url="/", status_code=303)
+    response.set_cookie(
+        key=STORE_COOKIE,
+        value=store_id.strip(),
+        httponly=True,
+        samesite="lax",
+        secure=settings.app_env == "production",
+        path="/",
+    )
     return response

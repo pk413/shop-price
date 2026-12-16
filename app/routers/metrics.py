@@ -5,10 +5,11 @@ from datetime import date
 from pathlib import Path
 
 from fastapi import APIRouter, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from app.db import get_supabase_client
+from app.rbac import get_request_role, has_permission
 from app.routers.auth import SESSION_COOKIE, get_current_user
 from app.services.pricing import enrich_logs_with_previous
 
@@ -29,6 +30,8 @@ def metrics_page(
     user = get_current_user(request)
     if not user:
         return RedirectResponse(url="/login", status_code=303)
+    if not has_permission(get_request_role(request), "metrics"):
+        return Response("Forbidden", status_code=403)
 
     clean_start = (start_date or "").strip() or None
     clean_end = (end_date or "").strip() or None

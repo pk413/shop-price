@@ -42,8 +42,10 @@
   {% if request.state.user %}
   <nav class="bottom-nav" aria-label="Main navigation">
     <a href="/" class="{% if active_page == 'home' %}active{% endif %}">Home</a>
+    {% if (request.state.role | default('owner')) in ('owner', 'manager') %}
     <a href="/admin" class="{% if active_page == 'admin' %}active{% endif %}">Admin</a>
     <a href="/metrics" class="{% if active_page == 'metrics' %}active{% endif %}">Metrics</a>
+    {% endif %}
   </nav>
   {% endif %}
 
