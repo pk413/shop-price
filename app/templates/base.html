@@ -18,23 +18,11 @@
   <header class="app-header" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
     <h1>ShopPrice</h1>
     {% if request.state.user %}
-    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-      {% if request.state.stores %}
-      <form method="post" action="/stores/switch" style="display: flex; align-items: center; gap: 6px; margin: 0;">
-        <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}">
-        <select name="store_id" aria-label="Active Store" style="min-height: 40px; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.14); color: #fff; font-weight: 600;">
-          {% for st in request.state.stores %}
-          <option value="{{ st.id }}" style="color: #111827;" {% if st.id == request.state.active_store_id %}selected{% endif %}>{{ st.name }} ({{ st.role }})</option>
-          {% endfor %}
-        </select>
-        <button type="submit" style="min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.4); background: transparent; color: #fff; font-weight: 700; cursor: pointer;">Switch</button>
-      </form>
-      {% endif %}
-      <span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.95rem; background: rgba(255,255,255,0.14); padding: 6px 12px; border-radius: 999px;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <a href="/profile" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.95rem; background: rgba(255,255,255,0.14); padding: 6px 12px; border-radius: 999px; color: #fff; text-decoration: none;" title="Profile, Stores &amp; Team">
         <span aria-hidden="true">👤</span>
         <span>{{ (request.state.user.email or "Owner").split("@")[0] }}</span>
-      </span>
-      <a href="/change-password" style="min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.4); color: #fff; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center;">Password</a>
+      </a>
       <form method="post" action="/logout" style="margin: 0;">
         <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}">
         <button type="submit" style="min-height: 40px; padding: 6px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.4); background: transparent; color: #fff; font-weight: 700; cursor: pointer;">

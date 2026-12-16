@@ -10,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 from app.config import get_settings
 from app.db import get_supabase_client
 from app.rbac import STORE_COOKIE, get_user_stores
-from app.routers import admin, auth, home, metrics
+from app.routers import admin, auth, home, metrics, profile
 from app.routers.auth import get_current_user
 from app.security import CSRF_COOKIE_NAME, get_or_create_csrf_token, set_csrf_cookie
 from app.services.keepalive import ping_supabase_throttled
@@ -68,6 +68,7 @@ app.include_router(auth.router)
 app.include_router(home.router)
 app.include_router(admin.router)
 app.include_router(metrics.router)
+app.include_router(profile.router)
 
 
 @app.get("/favicon.ico", include_in_schema=False)

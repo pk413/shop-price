@@ -97,11 +97,11 @@ def test_build_staff_email_and_create_store_user():
 
     user = {"id": "u1", "email": "owner@shop.com"}
     client.cookies.set("csrf_token", "test-csrf")
-    with patch("app.routers.admin.get_current_user", return_value=user), \
-         patch("app.routers.admin._get_authed_client", return_value=mock_client), \
-         patch("app.routers.admin.get_supabase_client", return_value=mock_service):
+    with patch("app.routers.profile.get_current_user", return_value=user), \
+         patch("app.routers.profile._authed_client", return_value=mock_client), \
+         patch("app.routers.profile.get_supabase_client", return_value=mock_service):
         res = client.post(
-            "/admin/users",
+            "/profile/users",
             data={
                 "store_id": "s1",
                 "username": "raju",
@@ -114,6 +114,17 @@ def test_build_staff_email_and_create_store_user():
     assert res.status_code == 200
     assert "raju_cashier@store001.pk.in" in res.text
     client.cookies.clear()
+
+
+def test_profile_renders_company_store_and_role_controls():
+    user = {"id": "u1", "email": "owner@shop.com"}
+    with patch("app.main.get_current_user", return_value=user), \
+         patch("app.routers.profile.get_current_user", return_value=user):
+        res = client.get("/profile")
+    assert res.status_code == 200
+    assert "Profile, Stores &amp; Team" in res.text
+    assert "/profile/stores" in res.text
+    assert "Change Password" in res.text
 
 
 def test_change_password_submits_put_to_supabase():

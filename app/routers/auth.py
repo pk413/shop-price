@@ -278,7 +278,7 @@ async def switch_store(
     if not user:
         return RedirectResponse(url="/login", status_code=303)
     settings = get_settings()
-    response = RedirectResponse(url="/", status_code=303)
+    response = RedirectResponse(url="/profile", status_code=303)
     response.set_cookie(
         key=STORE_COOKIE,
         value=store_id.strip(),
