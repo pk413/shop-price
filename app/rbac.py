@@ -28,22 +28,28 @@ def get_user_stores(client, user_id: str) -> list[dict]:
     try:
         rows = (
             client.table("store_memberships")
-            .select("store_id, role, stores(id, name)")
+            .select("store_id, role")
             .eq("user_id", user_id)
             .execute()
         ).data or []
-        stores = []
-        for row in rows:
-            st = row.get("stores") or {}
-            sid = row.get("store_id") or st.get("id")
-            if sid:
-                stores.append(
-                    {
-                        "id": sid,
-                        "name": st.get("name") or "Store",
-                        "role": row.get("role") or "owner",
-                    }
-                )
-        return stores
+        store_ids = [r["store_id"] for r in rows if r.get("store_id")]
+        if not store_ids:
+            return []
+        store_rows = (
+            client.table("stores")
+            .select("id, name, company_id")
+            .in_("id", store_ids)
+            .execute()
+        ).data or []
+        name_map = {s["id"]: s.get("name") or "Store" for s in store_rows}
+        return [
+            {
+                "id": sid,
+                "name": name_map.get(sid, "Store"),
+                "role": r.get("role") or "owner",
+            }
+            for r in rows
+            if (sid := r.get("store_id"))
+        ]
     except Exception:
         return []

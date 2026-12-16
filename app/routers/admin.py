@@ -11,8 +11,9 @@ from fastapi import APIRouter, File, Form, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
+from app.config import get_settings
 from app.db import get_supabase_client
-from app.rbac import get_request_role, has_permission
+from app.rbac import STORE_COOKIE, get_request_role, has_permission
 from app.routers.auth import SESSION_COOKIE, _is_cross_site, get_current_user
 from app.security import verify_csrf_token
 from app.services.pricing import (
@@ -181,6 +182,7 @@ def _load_admin_context(
     return {
         "active_page": "admin",
         "today": date.today().isoformat(),
+        "current_user_id": user_id,
         "categories": categories,
         "logs": logs,
         "autocomplete_products": autocomplete_products,
@@ -582,34 +584,38 @@ def create_company_store(
     if not has_permission(get_request_role(request), "manage_stores"):
         return Response("Forbidden", status_code=403)
     token = request.cookies.get(SESSION_COOKIE)
-    client = get_supabase_client(use_service_role=True) or _get_authed_client(
-        user["id"], access_token=token
-    )
+    client = _get_authed_client(user["id"], access_token=token)
+    created_store_id: str | None = None
     if client is not None and company_name.strip() and store_name.strip():
         try:
-            import uuid
-
-            comp_id = str(uuid.uuid4())
-            store_id = str(uuid.uuid4())
-            client.table("companies").insert(
-                {"id": comp_id, "name": company_name.strip()}, returning="minimal"
-            ).execute()
-            client.table("stores").insert(
-                {"id": store_id, "company_id": comp_id, "name": store_name.strip()},
-                returning="minimal",
-            ).execute()
-            client.table("store_memberships").insert(
+            rpc_res = client.rpc(
+                "create_company_and_store",
                 {
-                    "user_id": user["id"],
-                    "company_id": comp_id,
-                    "store_id": store_id,
-                    "role": "owner",
+                    "p_company_name": company_name.strip(),
+                    "p_store_name": store_name.strip(),
                 },
-                returning="minimal",
             ).execute()
+            created_store_id = str(rpc_res.data) if rpc_res.data else None
         except Exception as exc:
             logger.warning("Failed to create company/store: %s", exc)
-    return RedirectResponse(url="/admin", status_code=303)
+            ctx = _load_admin_context(
+                user["id"],
+                access_token=token,
+                error="Could not create company/store. Please try again.",
+            )
+            return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
+    res = RedirectResponse(url="/admin", status_code=303)
+    if created_store_id:
+        settings = get_settings()
+        res.set_cookie(
+            key=STORE_COOKIE,
+            value=created_store_id,
+            httponly=True,
+            samesite="lax",
+            secure=settings.app_env == "production",
+            path="/",
+        )
+    return res
 
 
 @router.post("/memberships")

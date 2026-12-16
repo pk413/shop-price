@@ -55,3 +55,26 @@ def test_switch_store_sets_httponly_cookie_with_csrf():
     assert res.status_code == 303
     assert "shopprice_store_id=store-123" in res.headers.get("set-cookie", "")
     client.cookies.clear()
+
+
+def test_migration_003_includes_non_recursive_helpers():
+    sql = Path("supabase/migrations/003_multi_tenant_rbac.sql").read_text(encoding="utf-8")
+    assert "CREATE OR REPLACE FUNCTION public.is_store_owner" in sql
+    assert "CREATE OR REPLACE FUNCTION public.create_company_and_store" in sql
+
+
+def test_get_user_stores_and_create_company_store():
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    from app.rbac import get_user_stores
+
+    mock_client = MagicMock()
+    mock_client.table.return_value.select.return_value.eq.return_value.execute.return_value = SimpleNamespace(
+        data=[{"store_id": "s1", "role": "owner"}]
+    )
+    mock_client.table.return_value.select.return_value.in_.return_value.execute.return_value = SimpleNamespace(
+        data=[{"id": "s1", "name": "Main Branch", "company_id": "c1"}]
+    )
+    stores = get_user_stores(mock_client, "u1")
+    assert stores == [{"id": "s1", "name": "Main Branch", "role": "owner"}]

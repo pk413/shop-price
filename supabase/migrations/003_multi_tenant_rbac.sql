@@ -81,35 +81,57 @@ CREATE POLICY stores_insert_auth ON public.stores
     FOR INSERT TO authenticated
     WITH CHECK (true);
 
+CREATE OR REPLACE FUNCTION public.is_store_owner(p_store_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.store_memberships
+    WHERE store_id = p_store_id
+      AND user_id = (select auth.uid())
+      AND role = 'owner'
+  );
+$$;
+
 DROP POLICY IF EXISTS store_memberships_insert_own ON public.store_memberships;
 CREATE POLICY store_memberships_insert_own ON public.store_memberships
     FOR INSERT TO authenticated
     WITH CHECK (
         (select auth.uid()) = user_id
-        OR EXISTS (
-            SELECT 1 FROM public.store_memberships m
-            WHERE m.store_id = store_memberships.store_id
-              AND m.user_id = (select auth.uid())
-              AND m.role = 'owner'
-        )
+        OR public.is_store_owner(store_id)
     );
 
 DROP POLICY IF EXISTS store_memberships_update_owner ON public.store_memberships;
 CREATE POLICY store_memberships_update_owner ON public.store_memberships
     FOR UPDATE TO authenticated
-    USING (
-        EXISTS (
-            SELECT 1 FROM public.store_memberships m
-            WHERE m.store_id = store_memberships.store_id
-              AND m.user_id = (select auth.uid())
-              AND m.role = 'owner'
-        )
-    )
-    WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM public.store_memberships m
-            WHERE m.store_id = store_memberships.store_id
-              AND m.user_id = (select auth.uid())
-              AND m.role = 'owner'
-        )
-    );
+    USING (public.is_store_owner(store_id))
+    WITH CHECK (public.is_store_owner(store_id));
+
+CREATE OR REPLACE FUNCTION public.create_company_and_store(
+    p_company_name TEXT,
+    p_store_name TEXT
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_uid UUID := (select auth.uid());
+    v_comp_id UUID;
+    v_store_id UUID;
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION 'Authentication required';
+    END IF;
+    INSERT INTO public.companies (name) VALUES (trim(p_company_name)) RETURNING id INTO v_comp_id;
+    INSERT INTO public.stores (company_id, name) VALUES (v_comp_id, trim(p_store_name)) RETURNING id INTO v_store_id;
+    INSERT INTO public.store_memberships (user_id, company_id, store_id, role)
+    VALUES (v_uid, v_comp_id, v_store_id, 'owner');
+    RETURN v_store_id;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.create_company_and_store(TEXT, TEXT) TO authenticated;
