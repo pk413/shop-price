@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.templating import Jinja2Templates
 
 from app.db import get_supabase_client
+from app.rbac import get_request_role, has_permission
 from app.routers.auth import SESSION_COOKIE, _is_cross_site, get_current_user
 from app.security import verify_csrf_token
 from app.services.pricing import (
@@ -109,6 +110,7 @@ def _load_admin_context(
     filter_product: str | None = None,
     filter_vendor: str | None = None,
     error: str | None = None,
+    message: str | None = None,
 ) -> dict:
     client = _get_authed_client(user_id, access_token=access_token)
     categories, logs = [], []
@@ -180,6 +182,7 @@ def _load_admin_context(
     return {
         "active_page": "admin",
         "today": date.today().isoformat(),
+        "current_user_id": user_id,
         "categories": categories,
         "logs": logs,
         "autocomplete_products": autocomplete_products,
@@ -188,6 +191,7 @@ def _load_admin_context(
         "filter_product": filter_product or "",
         "filter_vendor": filter_vendor or "",
         "error": error,
+        "message": message,
     }
 
 
@@ -198,7 +202,9 @@ def suggest_products(request: Request, q: str = Query(default="", max_length=100
     if not user:
         return JSONResponse({"products": []}, status_code=401)
     token = request.cookies.get(SESSION_COOKIE)
-    client = _get_authed_client(user["id"], access_token=token)
+    client = get_supabase_client(use_service_role=True) or _get_authed_client(
+        user["id"], access_token=token
+    )
     query = q.strip().lower()
     try:
         products, _ = _fetch_autocomplete_for_user(client, user["id"])
@@ -220,7 +226,9 @@ def suggest_vendors(request: Request, q: str = Query(default="", max_length=100)
     if len(query) < 3:
         return JSONResponse({"vendors": []})
     token = request.cookies.get(SESSION_COOKIE)
-    client = _get_authed_client(user["id"], access_token=token)
+    client = get_supabase_client(use_service_role=True) or _get_authed_client(
+        user["id"], access_token=token
+    )
     try:
         _, vendors = _fetch_autocomplete_for_user(client, user["id"])
         matches = [v for v in vendors if query in v.lower()]
@@ -241,6 +249,8 @@ def admin_page(
     user = get_current_user(request)
     if not user:
         return RedirectResponse(url="/login", status_code=303)
+    if not has_permission(get_request_role(request), "admin"):
+        return Response("Forbidden", status_code=403)
 
     ctx = _load_admin_context(
         user["id"],
@@ -267,6 +277,8 @@ def export_logs_csv(
     user = get_current_user(request)
     if not user:
         return RedirectResponse(url="/login", status_code=303)
+    if not has_permission(get_request_role(request), "admin"):
+        return Response("Forbidden", status_code=403)
 
     ctx = _load_admin_context(
         user["id"],
@@ -315,13 +327,21 @@ def add_category(
     user = get_current_user(request)
     if not user:
         return RedirectResponse(url="/login", status_code=303)
+    if not has_permission(get_request_role(request), "admin"):
+        return Response("Forbidden", status_code=403)
 
     clean_name = name.strip()
     token = request.cookies.get(SESSION_COOKIE)
-    client = _get_authed_client(user["id"], access_token=token)
+    client = get_supabase_client(use_service_role=True) or _get_authed_client(
+        user["id"], access_token=token
+    )
     if client is not None and clean_name:
         try:
-            client.table("categories").insert({"name": clean_name, "user_id": user["id"]}).execute()
+            active_store_id = getattr(request.state, "active_store_id", None) or None
+            cat_payload = {"name": clean_name, "user_id": user["id"]}
+            if active_store_id:
+                cat_payload["store_id"] = active_store_id
+            client.table("categories").insert(cat_payload).execute()
         except Exception as exc:
             logger.warning("Failed to add category: %s", exc)
             ctx = _load_admin_context(user["id"], access_token=token, error="Could not add category.")
@@ -342,9 +362,13 @@ def delete_category(
     user = get_current_user(request)
     if not user:
         return RedirectResponse(url="/login", status_code=303)
+    if not has_permission(get_request_role(request), "admin"):
+        return Response("Forbidden", status_code=403)
 
     token = request.cookies.get(SESSION_COOKIE)
-    client = _get_authed_client(user["id"], access_token=token)
+    client = get_supabase_client(use_service_role=True) or _get_authed_client(
+        user["id"], access_token=token
+    )
     if client is not None:
         try:
             client.table("categories").delete().eq("id", cat_id).eq("user_id", user["id"]).execute()
@@ -382,6 +406,8 @@ def log_purchase(
     user = get_current_user(request)
     if not user:
         return RedirectResponse(url="/login", status_code=303)
+    if not has_permission(get_request_role(request), "admin"):
+        return Response("Forbidden", status_code=403)
 
     try:
         bulk_price = Decimal(vendor_bulk_price)
@@ -411,7 +437,9 @@ def log_purchase(
         return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
 
     token = request.cookies.get(SESSION_COOKIE)
-    client = _get_authed_client(user["id"], access_token=token)
+    client = get_supabase_client(use_service_role=True) or _get_authed_client(
+        user["id"], access_token=token
+    )
     if client is not None:
         try:
             if category_id:
@@ -490,20 +518,18 @@ def log_purchase(
                     return templates.TemplateResponse(
                         request, "admin.html", ctx, status_code=400
                     )
-                prod_insert = (
-                    client.table("products")
-                    .insert(
-                        {
-                            "name": clean_prod,
-                            "category_id": category_id or None,
-                            "image_url": uploaded_url,
-                            "unit_type": unit_type.strip() or "kg",
-                            "is_weight_based": unit_type in ("kg", "g", "L", "ml"),
-                            "user_id": user["id"],
-                        }
-                    )
-                    .execute()
-                )
+                active_store_id = getattr(request.state, "active_store_id", None) or None
+                prod_payload = {
+                    "name": clean_prod,
+                    "category_id": category_id or None,
+                    "image_url": uploaded_url,
+                    "unit_type": unit_type.strip() or "kg",
+                    "is_weight_based": unit_type in ("kg", "g", "L", "ml"),
+                    "user_id": user["id"],
+                }
+                if active_store_id:
+                    prod_payload["store_id"] = active_store_id
+                prod_insert = client.table("products").insert(prod_payload).execute()
                 product_id = prod_insert.data[0]["id"]
 
             prev_res = (
@@ -520,22 +546,24 @@ def log_purchase(
             )
             trend = determine_price_trend(unit_cost, prev_price)
 
-            client.table("purchase_logs").insert(
-                {
-                    "purchase_date": purchase_date,
-                    "product_id": product_id,
-                    "vendor_name": vendor_name.strip(),
-                    "bulk_format": bulk_format,
-                    "vendor_bulk_price": str(bulk_price),
-                    "quantity_per_bulk": str(qty),
-                    "unit_cost_price": str(unit_cost),
-                    "margin_percent": float(margin),
-                    "selling_price_per_unit": str(selling),
-                    "previous_unit_price": str(prev_price) if prev_price is not None else None,
-                    "price_trend": trend,
-                    "user_id": user["id"],
-                }
-            ).execute()
+            active_store_id = getattr(request.state, "active_store_id", None) or None
+            log_payload = {
+                "purchase_date": purchase_date,
+                "product_id": product_id,
+                "vendor_name": vendor_name.strip(),
+                "bulk_format": bulk_format,
+                "vendor_bulk_price": str(bulk_price),
+                "quantity_per_bulk": str(qty),
+                "unit_cost_price": str(unit_cost),
+                "margin_percent": float(margin),
+                "selling_price_per_unit": str(selling),
+                "previous_unit_price": str(prev_price) if prev_price is not None else None,
+                "price_trend": trend,
+                "user_id": user["id"],
+            }
+            if active_store_id:
+                log_payload["store_id"] = active_store_id
+            client.table("purchase_logs").insert(log_payload).execute()
         except Exception as exc:
             logger.warning("Failed to log purchase: %s", exc)
             ctx = _load_admin_context(
@@ -544,3 +572,4 @@ def log_purchase(
             return templates.TemplateResponse(request, "admin.html", ctx, status_code=500)
 
     return RedirectResponse(url="/admin", status_code=303)
+

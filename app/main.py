@@ -8,7 +8,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.config import get_settings
-from app.routers import admin, auth, home, metrics
+from app.db import get_supabase_client
+from app.rbac import STORE_COOKIE, get_user_stores
+from app.routers import admin, auth, home, metrics, profile
 from app.routers.auth import get_current_user
 from app.security import CSRF_COOKIE_NAME, get_or_create_csrf_token, set_csrf_cookie
 from app.services.keepalive import ping_supabase_throttled
@@ -24,6 +26,22 @@ async def security_and_csrf_middleware(request: Request, call_next):
     """Ensure CSRF cookie is set and attach defense-in-depth security headers."""
     token = get_or_create_csrf_token(request)
     request.state.user = get_current_user(request)
+    request.state.stores = []
+    request.state.active_store_id = request.cookies.get(STORE_COOKIE, "")
+    request.state.role = "owner"
+    if request.state.user and not request.url.path.startswith("/static/"):
+        client = get_supabase_client(
+            use_service_role=False, access_token=request.cookies.get(auth.SESSION_COOKIE)
+        )
+        stores = get_user_stores(client, request.state.user["id"])
+        request.state.stores = stores
+        if stores:
+            active = next(
+                (s for s in stores if s["id"] == request.state.active_store_id),
+                stores[0],
+            )
+            request.state.active_store_id = active["id"]
+            request.state.role = active["role"]
     response = await call_next(request)
     if CSRF_COOKIE_NAME not in request.cookies:
         set_csrf_cookie(response, token)
@@ -50,6 +68,7 @@ app.include_router(auth.router)
 app.include_router(home.router)
 app.include_router(admin.router)
 app.include_router(metrics.router)
+app.include_router(profile.router)
 
 
 @app.get("/favicon.ico", include_in_schema=False)

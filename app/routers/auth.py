@@ -12,6 +12,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.config import get_settings
 from app.db import get_supabase_client
+from app.rbac import STORE_COOKIE
 from app.security import verify_csrf_token
 
 router = APIRouter()
@@ -157,7 +158,7 @@ def login_submit(
             status_code=401,
         )
 
-    response = RedirectResponse(url="/admin", status_code=303)
+    response = RedirectResponse(url="/", status_code=303)
     response.set_cookie(
         key=SESSION_COOKIE,
         value=auth_res.session.access_token,
@@ -223,7 +224,19 @@ def register_submit(
         )
 
     try:
-        client.auth.sign_up({"email": clean_email, "password": password})
+        reg_res = client.auth.sign_up({"email": clean_email, "password": password})
+        if reg_res and reg_res.session and reg_res.session.access_token:
+            settings = get_settings()
+            res = RedirectResponse(url="/", status_code=303)
+            res.set_cookie(
+                key=SESSION_COOKIE,
+                value=reg_res.session.access_token,
+                httponly=True,
+                samesite="lax",
+                secure=settings.app_env == "production",
+                path="/",
+            )
+            return res
     except Exception as exc:
         raw = str(exc)
         err_msg = (
@@ -263,3 +276,99 @@ async def logout(
     response = RedirectResponse(url="/", status_code=303)
     response.delete_cookie(SESSION_COOKIE)
     return response
+
+
+@router.post("/stores/switch")
+async def switch_store(
+    request: Request,
+    store_id: str = Form(...),
+    csrf_token: str | None = Form(default=None),
+) -> RedirectResponse:
+    """Switch active store context for multi-store users."""
+    verify_csrf_token(request, csrf_token)
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    settings = get_settings()
+    response = RedirectResponse(url="/profile", status_code=303)
+    response.set_cookie(
+        key=STORE_COOKIE,
+        value=store_id.strip(),
+        httponly=True,
+        samesite="lax",
+        secure=settings.app_env == "production",
+        path="/",
+    )
+    return response
+
+
+@router.get("/change-password", response_class=HTMLResponse)
+def change_password_page(request: Request):
+    """Render password change page for authenticated users."""
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    return templates.TemplateResponse(
+        request, "change_password.html", {"active_page": "password", "error": None, "message": None}
+    )
+
+
+@router.post("/change-password")
+def change_password_submit(
+    request: Request,
+    new_password: str = Form(...),
+    confirm_password: str = Form(...),
+    csrf_token: str | None = Form(default=None),
+):
+    """Update authenticated user's password in Supabase Auth."""
+    verify_csrf_token(request, csrf_token)
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    if new_password != confirm_password:
+        return templates.TemplateResponse(
+            request,
+            "change_password.html",
+            {"active_page": "password", "error": "Passwords do not match.", "message": None},
+            status_code=400,
+        )
+    if len(new_password) < 8 or not any(c.isalpha() for c in new_password) or not any(c.isdigit() for c in new_password):
+        return templates.TemplateResponse(
+            request,
+            "change_password.html",
+            {
+                "active_page": "password",
+                "error": "Password must be at least 8 characters and include a letter and a number.",
+                "message": None,
+            },
+            status_code=400,
+        )
+
+    token = request.cookies.get(SESSION_COOKIE, "")
+    settings = get_settings()
+    try:
+        import httpx
+
+        resp = httpx.put(
+            f"{settings.supabase_url.rstrip('/')}/auth/v1/user",
+            headers={
+                "apikey": settings.supabase_anon_key,
+                "Authorization": f"Bearer {token}",
+            },
+            json={"password": new_password},
+            timeout=10.0,
+        )
+        if resp.status_code >= 400:
+            raise ValueError(resp.text)
+    except Exception:
+        return templates.TemplateResponse(
+            request,
+            "change_password.html",
+            {"active_page": "password", "error": "Could not update password. Please sign in again.", "message": None},
+            status_code=400,
+        )
+    return templates.TemplateResponse(
+        request,
+        "change_password.html",
+        {"active_page": "password", "error": None, "message": "Password updated successfully!"},
+    )

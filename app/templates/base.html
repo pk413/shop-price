@@ -19,10 +19,10 @@
     <h1>ShopPrice</h1>
     {% if request.state.user %}
     <div style="display: flex; align-items: center; gap: 10px;">
-      <span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.95rem; background: rgba(255,255,255,0.14); padding: 6px 12px; border-radius: 999px;">
+      <a href="/profile" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.95rem; background: rgba(255,255,255,0.14); padding: 6px 12px; border-radius: 999px; color: #fff; text-decoration: none;" title="Profile, Stores &amp; Team">
         <span aria-hidden="true">👤</span>
         <span>{{ (request.state.user.email or "Owner").split("@")[0] }}</span>
-      </span>
+      </a>
       <form method="post" action="/logout" style="margin: 0;">
         <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}">
         <button type="submit" style="min-height: 40px; padding: 6px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.4); background: transparent; color: #fff; font-weight: 700; cursor: pointer;">
@@ -42,8 +42,10 @@
   {% if request.state.user %}
   <nav class="bottom-nav" aria-label="Main navigation">
     <a href="/" class="{% if active_page == 'home' %}active{% endif %}">Home</a>
+    {% if (request.state.role | default('owner')) in ('owner', 'manager') %}
     <a href="/admin" class="{% if active_page == 'admin' %}active{% endif %}">Admin</a>
     <a href="/metrics" class="{% if active_page == 'metrics' %}active{% endif %}">Metrics</a>
+    {% endif %}
   </nav>
   {% endif %}
 

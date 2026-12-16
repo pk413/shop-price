@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Profile, Stores &amp; Team — ShopPrice{% endblock %}
+{% block content %}
+<section aria-label="Account Profile" style="max-width: 860px; margin: 0 auto;">
+  <h2 style="margin-bottom: 14px;">Profile, Stores &amp; Team</h2>
+  {% if error %}
+  <div role="alert" style="background: #FEE2E2; color: #991B1B; padding: 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 600;">
+    {{ error }}
+  </div>
+  {% endif %}
+  {% if message %}
+  <div role="status" style="background: #DCFCE7; color: #166534; padding: 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 600;">
+    {{ message }}
+  </div>
+  {% endif %}
+
+  <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 20px;">
+    <div style="font-weight: 700; font-size: 1.15rem; margin-bottom: 6px;">👤 {{ (user.email or "Owner").split("@")[0] }}</div>
+    <div style="color: var(--text-muted); font-size: 0.95rem;">
+      Email: {{ user.email }} · Active Role: <strong style="text-transform: uppercase;">{{ request.state.role | default('owner') }}</strong>
+    </div>
+  </div>
+
+  {% if request.state.stores and (request.state.role | default('owner')) != 'cashier' %}
+  <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 20px;">
+    <h3 style="margin-bottom: 10px;">Active Store Switcher</h3>
+    <form method="post" action="/stores/switch" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+      <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
+      <select name="store_id" aria-label="Switch Active Store" style="min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff; flex: 1; min-width: 220px;">
+        {% for st in request.state.stores %}
+        <option value="{{ st.id }}" {% if st.id == request.state.active_store_id %}selected{% endif %}>{{ st.name }} ({{ st.role }})</option>
+        {% endfor %}
+      </select>
+      <button type="submit" style="min-height: 48px; padding: 8px 18px; background: var(--primary); color: #fff; font-weight: 700; border: none; border-radius: 8px; cursor: pointer;">Switch Store</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if (request.state.role | default('owner')) == 'owner' %}
+  <details style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px;">
+    <summary style="font-weight: 700; font-size: 1.05rem; cursor: pointer;">Create Company</summary>
+    <form method="post" action="/profile/companies" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 14px;">
+      <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
+      <div>
+        <label for="company_name_only" style="font-weight: 600; display: block;">Company Name *</label>
+        <input id="company_name_only" name="company_name" type="text" required placeholder="e.g. TestFirm" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+      </div>
+      <div style="display: flex; align-items: flex-end;">
+        <button type="submit" style="width: 100%; min-height: 48px; background: var(--primary); color: #fff; font-weight: 700; border: none; border-radius: 8px; cursor: pointer;">Create Company</button>
+      </div>
+    </form>
+  </details>
+
+  <details style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px;">
+    <summary style="font-weight: 700; font-size: 1.05rem; cursor: pointer;">Create Store</summary>
+    <form method="post" action="/profile/stores" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 14px;">
+      <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
+      {% if companies %}
+      <div>
+        <label for="store_company_id" style="font-weight: 600; display: block;">Company *</label>
+        <select id="store_company_id" name="company_id" required style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
+          {% for comp in companies %}
+          <option value="{{ comp.id }}">{{ comp.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% else %}
+      <div>
+        <label for="company_name" style="font-weight: 600; display: block;">Company Name *</label>
+        <input id="company_name" name="company_name" type="text" required placeholder="e.g. TestFirm" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+      </div>
+      {% endif %}
+      <div>
+        <label for="store_name" style="font-weight: 600; display: block;">Store Name *</label>
+        <input id="store_name" name="store_name" type="text" required placeholder="e.g. store001" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+      </div>
+      <div style="display: flex; align-items: flex-end;">
+        <button type="submit" style="width: 100%; min-height: 48px; background: var(--primary); color: #fff; font-weight: 700; border: none; border-radius: 8px; cursor: pointer;">Create Store</button>
+      </div>
+    </form>
+  </details>
+
+  {% if request.state.stores %}
+  <details open style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px;">
+    <summary style="font-weight: 700; font-size: 1.05rem; cursor: pointer;">Add Team User</summary>
+    <form method="post" action="/profile/users" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 14px;">
+      <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
+      <div>
+        <label for="new_user_store_id" style="font-weight: 600; display: block;">Store *</label>
+        <select id="new_user_store_id" name="store_id" required style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
+          {% for st in request.state.stores %}
+          <option value="{{ st.id }}">{{ st.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="new_username" style="font-weight: 600; display: block;">Username *</label>
+        <input id="new_username" name="username" type="text" required placeholder="e.g. raju" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+      </div>
+      <div>
+        <label for="new_user_role" style="font-weight: 600; display: block;">Role *</label>
+        <select id="new_user_role" name="role" required style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
+          <option value="cashier">Cashier</option>
+          <option value="manager">Manager</option>
+          <option value="owner">Owner</option>
+        </select>
+      </div>
+      <div>
+        <label for="new_user_domain" style="font-weight: 600; display: block;">Domain *</label>
+        <input id="new_user_domain" name="domain" type="text" required value="{{ owner_domain }}" readonly style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-subtle);">
+      </div>
+      <div>
+        <label for="default_password" style="font-weight: 600; display: block;">Default Password *</label>
+        <input id="default_password" name="default_password" type="text" required value="Shop@1234" minlength="8" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+      </div>
+      <div style="display: flex; align-items: flex-end;">
+        <button type="submit" style="width: 100%; min-height: 48px; background: var(--primary); color: #fff; font-weight: 700; border: none; border-radius: 8px; cursor: pointer;">Create Team User</button>
+      </div>
+    </form>
+  </details>
+
+  <details open style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px;">
+    <summary style="font-weight: 700; font-size: 1.05rem; cursor: pointer;">Staff &amp; Access Management</summary>
+    <div style="overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; margin-top: 14px;">
+      <table style="width: 100%; border-collapse: collapse; text-align: left;">
+        <thead>
+          <tr style="background: var(--surface-subtle); border-bottom: 2px solid var(--border);">
+            <th style="padding: 10px;">Staff Name</th>
+            <th style="padding: 10px;">Login Email</th>
+            <th style="padding: 10px;">Store</th>
+            <th style="padding: 10px;">Role</th>
+            <th style="padding: 10px;">Revoke</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for member in staff %}
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 10px; font-weight: 600;">{{ member.display_name }}</td>
+            <td style="padding: 10px;">{{ member.staff_email }}</td>
+            <td style="padding: 10px;">{{ member.store_name }}</td>
+            <td style="padding: 10px;">
+              {% if member.is_self %}
+              <strong style="text-transform: uppercase;">{{ member.role }}</strong>
+              {% else %}
+              <form method="post" action="/profile/memberships/{{ member.membership_id }}/role" style="display: flex; gap: 6px; align-items: center;">
+                <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
+                <select name="role" aria-label="Role for {{ member.staff_email }}" style="min-height: 40px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: #fff;">
+                  <option value="cashier" {% if member.role == 'cashier' %}selected{% endif %}>Cashier</option>
+                  <option value="manager" {% if member.role == 'manager' %}selected{% endif %}>Manager</option>
+                  <option value="owner" {% if member.role == 'owner' %}selected{% endif %}>Owner</option>
+                </select>
+                <button type="submit" style="min-height: 40px; padding: 4px 10px; background: var(--primary); color: #fff; font-weight: 600; border: none; border-radius: 6px; cursor: pointer;">Save</button>
+              </form>
+              {% endif %}
+            </td>
+            <td style="padding: 10px;">
+              {% if not member.is_self %}
+              <form method="post" action="/profile/memberships/{{ member.membership_id }}/revoke">
+                <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
+                <button type="submit" style="min-height: 40px; padding: 4px 12px; background: var(--hike-text); color: #fff; font-weight: 600; border: none; border-radius: 6px; cursor: pointer;">Revoke</button>
+              </form>
+              {% else %}
+              <span style="color: var(--text-muted);">Current User</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="padding: 14px; text-align: center; color: var(--text-muted);">No staff members added yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endif %}
+  {% endif %}
+
+  <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px;">
+    <h3 style="margin-bottom: 12px;">Change Password</h3>
+    <form method="post" action="/change-password" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+      <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
+      <div>
+        <label for="new_password" style="font-weight: 600; display: block;">New Password *</label>
+        <input id="new_password" name="new_password" type="password" required minlength="8" autocomplete="new-password" placeholder="8+ chars (letters + numbers)" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+      </div>
+      <div>
+        <label for="confirm_password" style="font-weight: 600; display: block;">Confirm Password *</label>
+        <input id="confirm_password" name="confirm_password" type="password" required minlength="8" autocomplete="new-password" placeholder="Re-enter new password" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+      </div>
+      <div style="display: flex; align-items: flex-end;">
+        <button type="submit" style="width: 100%; min-height: 48px; background: var(--primary); color: #fff; font-weight: 700; border: none; border-radius: 8px; cursor: pointer;">Update Password</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
