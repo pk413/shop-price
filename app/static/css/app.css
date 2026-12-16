@@ -1,0 +1,6 @@
+
+.product-card,
+details {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 220px;
+}

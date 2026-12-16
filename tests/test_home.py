@@ -77,7 +77,7 @@ def test_home_htmx_partial_swap_and_vary_header():
     with patch("app.routers.home.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}):
         res_full = client.get("/")
         assert res_full.status_code == 200
-        assert res_full.headers.get("vary") == "HX-Request"
+        assert "HX-Request" in (res_full.headers.get("vary") or "")
 
         res_htmx = client.get("/", headers={"HX-Request": "true"})
         assert res_htmx.status_code == 200

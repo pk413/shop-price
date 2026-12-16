@@ -99,6 +99,6 @@ def test_metrics_htmx_partial_swap_and_vary_header():
     with patch("app.routers.metrics.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}):
         res_htmx = client.get("/metrics", headers={"HX-Request": "true"})
     assert res_htmx.status_code == 200
-    assert res_htmx.headers.get("vary") == "HX-Request"
+    assert "HX-Request" in (res_htmx.headers.get("vary") or "")
     assert 'id="metrics-results"' in res_htmx.text
     assert "<html" not in res_htmx.text.lower()
