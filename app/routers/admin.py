@@ -555,3 +555,83 @@ def log_purchase(
             return templates.TemplateResponse(request, "admin.html", ctx, status_code=500)
 
     return RedirectResponse(url="/admin", status_code=303)
+
+
+@router.post("/stores")
+def create_company_store(
+    request: Request,
+    company_name: str = Form(...),
+    store_name: str = Form(...),
+    csrf_token: str | None = Form(default=None),
+):
+    """Create a company, store, and owner membership for the current user."""
+    verify_csrf_token(request, csrf_token)
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    if not has_permission(get_request_role(request), "manage_stores"):
+        return Response("Forbidden", status_code=403)
+    token = request.cookies.get(SESSION_COOKIE)
+    client = _get_authed_client(user["id"], access_token=token)
+    if client is not None and company_name.strip() and store_name.strip():
+        try:
+            comp_res = client.table("companies").insert({"name": company_name.strip()}).execute()
+            comp_id = comp_res.data[0]["id"]
+            store_res = client.table("stores").insert(
+                {"company_id": comp_id, "name": store_name.strip()}
+            ).execute()
+            store_id = store_res.data[0]["id"]
+            client.table("store_memberships").insert(
+                {
+                    "user_id": user["id"],
+                    "company_id": comp_id,
+                    "store_id": store_id,
+                    "role": "owner",
+                }
+            ).execute()
+        except Exception as exc:
+            logger.warning("Failed to create company/store: %s", exc)
+    return RedirectResponse(url="/admin", status_code=303)
+
+
+@router.post("/memberships")
+def assign_store_role(
+    request: Request,
+    store_id: str = Form(...),
+    member_user_id: str = Form(...),
+    role: str = Form(...),
+    csrf_token: str | None = Form(default=None),
+):
+    """Assign an owner/manager/cashier role to a user for a store."""
+    verify_csrf_token(request, csrf_token)
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    if not has_permission(get_request_role(request), "manage_stores"):
+        return Response("Forbidden", status_code=403)
+    clean_role = role.strip().lower()
+    if clean_role not in ("owner", "manager", "cashier"):
+        return RedirectResponse(url="/admin", status_code=303)
+    token = request.cookies.get(SESSION_COOKIE)
+    client = _get_authed_client(user["id"], access_token=token)
+    if client is not None and store_id.strip() and member_user_id.strip():
+        try:
+            st = (
+                client.table("stores")
+                .select("company_id")
+                .eq("id", store_id.strip())
+                .limit(1)
+                .execute()
+            ).data
+            if st:
+                client.table("store_memberships").upsert(
+                    {
+                        "user_id": member_user_id.strip(),
+                        "company_id": st[0]["company_id"],
+                        "store_id": store_id.strip(),
+                        "role": clean_role,
+                    }
+                ).execute()
+        except Exception as exc:
+            logger.warning("Failed to assign store role: %s", exc)
+    return RedirectResponse(url="/admin", status_code=303)

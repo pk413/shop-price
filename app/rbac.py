@@ -19,3 +19,31 @@ def has_permission(role: str, permission: str) -> bool:
 def get_request_role(request: Request) -> str:
     """Return the active role for the current request (defaults to 'owner' for legacy single-user)."""
     return getattr(request.state, "role", "owner") or "owner"
+
+
+def get_user_stores(client, user_id: str) -> list[dict]:
+    """Return stores the user belongs to (empty list if migration 003 not applied)."""
+    if client is None or not user_id:
+        return []
+    try:
+        rows = (
+            client.table("store_memberships")
+            .select("store_id, role, stores(id, name)")
+            .eq("user_id", user_id)
+            .execute()
+        ).data or []
+        stores = []
+        for row in rows:
+            st = row.get("stores") or {}
+            sid = row.get("store_id") or st.get("id")
+            if sid:
+                stores.append(
+                    {
+                        "id": sid,
+                        "name": st.get("name") or "Store",
+                        "role": row.get("role") or "owner",
+                    }
+                )
+        return stores
+    except Exception:
+        return []
