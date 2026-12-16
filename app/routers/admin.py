@@ -199,7 +199,9 @@ def suggest_products(request: Request, q: str = Query(default="", max_length=100
     if not user:
         return JSONResponse({"products": []}, status_code=401)
     token = request.cookies.get(SESSION_COOKIE)
-    client = _get_authed_client(user["id"], access_token=token)
+    client = get_supabase_client(use_service_role=True) or _get_authed_client(
+        user["id"], access_token=token
+    )
     query = q.strip().lower()
     try:
         products, _ = _fetch_autocomplete_for_user(client, user["id"])
@@ -221,7 +223,9 @@ def suggest_vendors(request: Request, q: str = Query(default="", max_length=100)
     if len(query) < 3:
         return JSONResponse({"vendors": []})
     token = request.cookies.get(SESSION_COOKIE)
-    client = _get_authed_client(user["id"], access_token=token)
+    client = get_supabase_client(use_service_role=True) or _get_authed_client(
+        user["id"], access_token=token
+    )
     try:
         _, vendors = _fetch_autocomplete_for_user(client, user["id"])
         matches = [v for v in vendors if query in v.lower()]
@@ -325,7 +329,9 @@ def add_category(
 
     clean_name = name.strip()
     token = request.cookies.get(SESSION_COOKIE)
-    client = _get_authed_client(user["id"], access_token=token)
+    client = get_supabase_client(use_service_role=True) or _get_authed_client(
+        user["id"], access_token=token
+    )
     if client is not None and clean_name:
         try:
             client.table("categories").insert({"name": clean_name, "user_id": user["id"]}).execute()
@@ -353,7 +359,9 @@ def delete_category(
         return Response("Forbidden", status_code=403)
 
     token = request.cookies.get(SESSION_COOKIE)
-    client = _get_authed_client(user["id"], access_token=token)
+    client = get_supabase_client(use_service_role=True) or _get_authed_client(
+        user["id"], access_token=token
+    )
     if client is not None:
         try:
             client.table("categories").delete().eq("id", cat_id).eq("user_id", user["id"]).execute()
@@ -422,7 +430,9 @@ def log_purchase(
         return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
 
     token = request.cookies.get(SESSION_COOKIE)
-    client = _get_authed_client(user["id"], access_token=token)
+    client = get_supabase_client(use_service_role=True) or _get_authed_client(
+        user["id"], access_token=token
+    )
     if client is not None:
         try:
             if category_id:
@@ -572,7 +582,9 @@ def create_company_store(
     if not has_permission(get_request_role(request), "manage_stores"):
         return Response("Forbidden", status_code=403)
     token = request.cookies.get(SESSION_COOKIE)
-    client = _get_authed_client(user["id"], access_token=token)
+    client = get_supabase_client(use_service_role=True) or _get_authed_client(
+        user["id"], access_token=token
+    )
     if client is not None and company_name.strip() and store_name.strip():
         try:
             comp_res = client.table("companies").insert({"name": company_name.strip()}).execute()
@@ -613,7 +625,9 @@ def assign_store_role(
     if clean_role not in ("owner", "manager", "cashier"):
         return RedirectResponse(url="/admin", status_code=303)
     token = request.cookies.get(SESSION_COOKIE)
-    client = _get_authed_client(user["id"], access_token=token)
+    client = get_supabase_client(use_service_role=True) or _get_authed_client(
+        user["id"], access_token=token
+    )
     if client is not None and store_id.strip() and member_user_id.strip():
         try:
             st = (
