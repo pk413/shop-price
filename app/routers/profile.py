@@ -1,4 +1,4 @@
-"""Profile router: company, store switcher, team user creation, and role assignment."""
+"""Profile router: company, store switcher, team user creation, and role management."""
 
 import logging
 from pathlib import Path
@@ -29,17 +29,36 @@ def _authed_client(token: str | None):
     return get_supabase_client(use_service_role=False, access_token=token)
 
 
+def _fetch_staff(client, role: str) -> list[dict]:
+    if client is None or role != "owner":
+        return []
+    try:
+        return client.rpc("get_store_staff", {}).execute().data or []
+    except Exception as exc:
+        logger.warning("Failed to fetch staff list: %s", exc)
+        return []
+
+
+def _profile_ctx(request: Request, user: dict, token: str | None, error: str | None = None, message: str | None = None) -> dict:
+    client = _authed_client(token)
+    role = get_request_role(request)
+    return {
+        "active_page": "profile",
+        "user": user,
+        "staff": _fetch_staff(client, role),
+        "error": error,
+        "message": message,
+    }
+
+
 @router.get("", response_class=HTMLResponse)
 def profile_page(request: Request):
-    """Render Profile, Company/Store Switcher, Team Users, and Password page."""
+    """Render Profile, Company/Store Switcher, Team Users, Staff Access, and Password page."""
     user = get_current_user(request)
     if not user:
         return RedirectResponse(url="/login", status_code=303)
-    return templates.TemplateResponse(
-        request,
-        "profile.html",
-        {"active_page": "profile", "user": user, "error": None, "message": None},
-    )
+    token = request.cookies.get(SESSION_COOKIE)
+    return templates.TemplateResponse(request, "profile.html", _profile_ctx(request, user, token))
 
 
 @router.post("/stores")
@@ -63,10 +82,7 @@ def profile_create_store(
         try:
             rpc_res = client.rpc(
                 "create_company_and_store",
-                {
-                    "p_company_name": company_name.strip(),
-                    "p_store_name": store_name.strip(),
-                },
+                {"p_company_name": company_name.strip(), "p_store_name": store_name.strip()},
             ).execute()
             created_store_id = str(rpc_res.data) if rpc_res.data else None
         except Exception as exc:
@@ -74,12 +90,7 @@ def profile_create_store(
             return templates.TemplateResponse(
                 request,
                 "profile.html",
-                {
-                    "active_page": "profile",
-                    "user": user,
-                    "error": "Could not create company/store. Please try again.",
-                    "message": None,
-                },
+                _profile_ctx(request, user, token, error="Could not create company/store. Please try again."),
                 status_code=400,
             )
     res = RedirectResponse(url="/profile", status_code=303)
@@ -123,19 +134,14 @@ def profile_create_user(
         return templates.TemplateResponse(
             request,
             "profile.html",
-            {
-                "active_page": "profile",
-                "user": user,
-                "error": "Default password must be at least 8 characters and include a letter and a number.",
-                "message": None,
-            },
+            _profile_ctx(request, user, token, error="Default password must be at least 8 characters and include a letter and a number."),
             status_code=400,
         )
     if client is None:
         return templates.TemplateResponse(
             request,
             "profile.html",
-            {"active_page": "profile", "user": user, "error": "Database unavailable.", "message": None},
+            _profile_ctx(request, user, token, error="Database unavailable."),
             status_code=500,
         )
     try:
@@ -181,43 +187,36 @@ def profile_create_user(
         request.state.stores = get_user_stores(client, user["id"])
     except ValueError as exc:
         return templates.TemplateResponse(
-            request,
-            "profile.html",
-            {"active_page": "profile", "user": user, "error": str(exc), "message": None},
-            status_code=400,
+            request, "profile.html", _profile_ctx(request, user, token, error=str(exc)), status_code=400
         )
     except Exception as exc:
         logger.warning("Failed to create team user: %s", exc)
         return templates.TemplateResponse(
-            request,
-            "profile.html",
-            {"active_page": "profile", "user": user, "error": f"Could not create user: {exc}", "message": None},
-            status_code=400,
+            request, "profile.html", _profile_ctx(request, user, token, error=f"Could not create user: {exc}"), status_code=400
         )
     return templates.TemplateResponse(
         request,
         "profile.html",
-        {
-            "active_page": "profile",
-            "user": user,
-            "error": None,
-            "message": (
+        _profile_ctx(
+            request,
+            user,
+            token,
+            message=(
                 f"Team user created! Login: {staff_email} | Default Password: {default_password} "
                 f"(Role: {clean_role}). Share these credentials so they can change their password after signing in."
             ),
-        },
+        ),
     )
 
 
-@router.post("/memberships")
-def profile_assign_role(
+@router.post("/memberships/{membership_id}/role")
+def profile_update_member_role(
     request: Request,
-    store_id: str = Form(...),
-    member_user_id: str = Form(...),
+    membership_id: str,
     role: str = Form(...),
     csrf_token: str | None = Form(default=None),
 ):
-    """Assign an owner/manager/cashier role to a user for a store."""
+    """Update a staff member's store role."""
     verify_csrf_token(request, csrf_token)
     user = get_current_user(request)
     if not user:
@@ -227,26 +226,32 @@ def profile_assign_role(
     clean_role = role.strip().lower()
     if clean_role not in ("owner", "manager", "cashier"):
         return RedirectResponse(url="/profile", status_code=303)
-    token = request.cookies.get(SESSION_COOKIE)
-    client = _authed_client(token)
-    if client is not None and store_id.strip() and member_user_id.strip():
+    client = _authed_client(request.cookies.get(SESSION_COOKIE))
+    if client is not None:
         try:
-            st = (
-                client.table("stores")
-                .select("company_id")
-                .eq("id", store_id.strip())
-                .limit(1)
-                .execute()
-            ).data
-            if st:
-                client.table("store_memberships").upsert(
-                    {
-                        "user_id": member_user_id.strip(),
-                        "company_id": st[0]["company_id"],
-                        "store_id": store_id.strip(),
-                        "role": clean_role,
-                    }
-                ).execute()
+            client.table("store_memberships").update({"role": clean_role}).eq("id", membership_id).execute()
         except Exception as exc:
-            logger.warning("Failed to assign store role: %s", exc)
+            logger.warning("Failed to update staff role: %s", exc)
+    return RedirectResponse(url="/profile", status_code=303)
+
+
+@router.post("/memberships/{membership_id}/revoke")
+def profile_revoke_member(
+    request: Request,
+    membership_id: str,
+    csrf_token: str | None = Form(default=None),
+):
+    """Revoke a staff member's access from the store."""
+    verify_csrf_token(request, csrf_token)
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    if not has_permission(get_request_role(request), "manage_stores"):
+        return Response("Forbidden", status_code=403)
+    client = _authed_client(request.cookies.get(SESSION_COOKIE))
+    if client is not None:
+        try:
+            client.table("store_memberships").delete().eq("id", membership_id).execute()
+        except Exception as exc:
+            logger.warning("Failed to revoke staff access: %s", exc)
     return RedirectResponse(url="/profile", status_code=303)

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Profile, Stores &amp; Roles — ShopPrice{% endblock %}
+{% block title %}Profile, Stores &amp; Team — ShopPrice{% endblock %}
 {% block content %}
-<section aria-label="Account Profile" style="max-width: 820px; margin: 0 auto;">
+<section aria-label="Account Profile" style="max-width: 860px; margin: 0 auto;">
   <h2 style="margin-bottom: 14px;">Profile, Stores &amp; Team</h2>
   {% if error %}
   <div role="alert" style="background: #FEE2E2; color: #991B1B; padding: 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 600;">
@@ -15,13 +15,13 @@
   {% endif %}
 
   <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 20px;">
-    <div style="font-weight: 700; font-size: 1.1rem; margin-bottom: 6px;">👤 {{ user.email }}</div>
+    <div style="font-weight: 700; font-size: 1.15rem; margin-bottom: 6px;">👤 {{ (user.email or "Owner").split("@")[0] }}</div>
     <div style="color: var(--text-muted); font-size: 0.95rem;">
-      User ID: <code>{{ user.id }}</code> · Active Role: <strong style="text-transform: uppercase;">{{ request.state.role | default('owner') }}</strong>
+      Email: {{ user.email }} · Active Role: <strong style="text-transform: uppercase;">{{ request.state.role | default('owner') }}</strong>
     </div>
   </div>
 
-  {% if request.state.stores %}
+  {% if request.state.stores and (request.state.role | default('owner')) != 'cashier' %}
   <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 20px;">
     <h3 style="margin-bottom: 10px;">Active Store Switcher</h3>
     <form method="post" action="/stores/switch" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
@@ -55,8 +55,8 @@
     </form>
 
     {% if request.state.stores %}
-    <h3 style="margin: 20px 0 10px;">Add Team User (<code>username_role@storename.domain</code>)</h3>
-    <form method="post" action="/profile/users" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 18px;">
+    <h3 style="margin: 22px 0 10px;">Add Team User</h3>
+    <form method="post" action="/profile/users" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 22px;">
       <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
       <div>
         <label for="new_user_store_id" style="font-weight: 600; display: block;">Store *</label>
@@ -91,33 +91,56 @@
       </div>
     </form>
 
-    <h3 style="margin: 14px 0 10px;">Assign Existing User Role (by UUID)</h3>
-    <form method="post" action="/profile/memberships" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
-      <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
-      <div>
-        <label for="member_store_id" style="font-weight: 600; display: block;">Store *</label>
-        <select id="member_store_id" name="store_id" required style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
-          {% for st in request.state.stores %}
-          <option value="{{ st.id }}">{{ st.name }}</option>
+    <h3 style="margin: 14px 0 10px;">Staff &amp; Access Management</h3>
+    <div style="overflow-x: auto; border: 1px solid var(--border); border-radius: 8px;">
+      <table style="width: 100%; border-collapse: collapse; text-align: left;">
+        <thead>
+          <tr style="background: var(--surface-subtle); border-bottom: 2px solid var(--border);">
+            <th style="padding: 10px;">Staff Name</th>
+            <th style="padding: 10px;">Login Email</th>
+            <th style="padding: 10px;">Store</th>
+            <th style="padding: 10px;">Role</th>
+            <th style="padding: 10px;">Revoke</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for member in staff %}
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 10px; font-weight: 600;">{{ (member.staff_email or "").split("@")[0] }}</td>
+            <td style="padding: 10px;">{{ member.staff_email }}</td>
+            <td style="padding: 10px;">{{ member.store_name }}</td>
+            <td style="padding: 10px;">
+              {% if member.is_self %}
+              <strong style="text-transform: uppercase;">{{ member.role }}</strong>
+              {% else %}
+              <form method="post" action="/profile/memberships/{{ member.membership_id }}/role" style="display: flex; gap: 6px; align-items: center;">
+                <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
+                <select name="role" aria-label="Role for {{ member.staff_email }}" style="min-height: 40px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: #fff;">
+                  <option value="cashier" {% if member.role == 'cashier' %}selected{% endif %}>Cashier</option>
+                  <option value="manager" {% if member.role == 'manager' %}selected{% endif %}>Manager</option>
+                  <option value="owner" {% if member.role == 'owner' %}selected{% endif %}>Owner</option>
+                </select>
+                <button type="submit" style="min-height: 40px; padding: 4px 10px; background: var(--primary); color: #fff; font-weight: 600; border: none; border-radius: 6px; cursor: pointer;">Save</button>
+              </form>
+              {% endif %}
+            </td>
+            <td style="padding: 10px;">
+              {% if not member.is_self %}
+              <form method="post" action="/profile/memberships/{{ member.membership_id }}/revoke">
+                <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
+                <button type="submit" style="min-height: 40px; padding: 4px 12px; background: var(--hike-text); color: #fff; font-weight: 600; border: none; border-radius: 6px; cursor: pointer;">Revoke</button>
+              </form>
+              {% else %}
+              <span style="color: var(--text-muted);">Current User</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="padding: 14px; text-align: center; color: var(--text-muted);">No staff members added yet.</td></tr>
           {% endfor %}
-        </select>
-      </div>
-      <div>
-        <label for="member_user_id" style="font-weight: 600; display: block;">User ID (UUID) *</label>
-        <input id="member_user_id" name="member_user_id" type="text" required placeholder="Supabase User UUID" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
-      </div>
-      <div>
-        <label for="member_role" style="font-weight: 600; display: block;">Role *</label>
-        <select id="member_role" name="role" required style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
-          <option value="cashier">Cashier (Home only)</option>
-          <option value="manager">Manager (Home + Admin + Metrics)</option>
-          <option value="owner">Owner (Full access)</option>
-        </select>
-      </div>
-      <div style="display: flex; align-items: flex-end;">
-        <button type="submit" style="width: 100%; min-height: 48px; background: var(--primary); color: #fff; font-weight: 700; border: none; border-radius: 8px; cursor: pointer;">Assign Role</button>
-      </div>
-    </form>
+        </tbody>
+      </table>
+    </div>
     {% endif %}
   </div>
   {% endif %}

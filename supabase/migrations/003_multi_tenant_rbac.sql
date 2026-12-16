@@ -135,3 +135,86 @@ BEGIN
 END;
 $$;
 GRANT EXECUTE ON FUNCTION public.create_company_and_store(TEXT, TEXT) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.is_store_member(p_store_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT p_store_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.store_memberships
+    WHERE store_id = p_store_id
+      AND user_id = (select auth.uid())
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.has_store_write_access(p_store_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT p_store_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.store_memberships
+    WHERE store_id = p_store_id
+      AND user_id = (select auth.uid())
+      AND role IN ('owner', 'manager')
+  );
+$$;
+
+DROP POLICY IF EXISTS store_memberships_select_own ON public.store_memberships;
+CREATE POLICY store_memberships_select_own ON public.store_memberships
+    FOR SELECT TO authenticated
+    USING ((select auth.uid()) = user_id OR public.is_store_owner(store_id));
+
+DROP POLICY IF EXISTS store_memberships_delete_owner ON public.store_memberships;
+CREATE POLICY store_memberships_delete_owner ON public.store_memberships
+    FOR DELETE TO authenticated
+    USING (public.is_store_owner(store_id) AND (select auth.uid()) <> user_id);
+
+DROP POLICY IF EXISTS categories_select_own ON public.categories;
+CREATE POLICY categories_select_own ON public.categories
+    FOR SELECT TO authenticated
+    USING ((select auth.uid()) = user_id OR public.is_store_member(store_id));
+
+DROP POLICY IF EXISTS products_select_own ON public.products;
+CREATE POLICY products_select_own ON public.products
+    FOR SELECT TO authenticated
+    USING ((select auth.uid()) = user_id OR public.is_store_member(store_id));
+
+DROP POLICY IF EXISTS purchase_logs_select_own ON public.purchase_logs;
+CREATE POLICY purchase_logs_select_own ON public.purchase_logs
+    FOR SELECT TO authenticated
+    USING ((select auth.uid()) = user_id OR public.is_store_member(store_id));
+
+CREATE OR REPLACE FUNCTION public.get_store_staff()
+RETURNS TABLE (
+    membership_id UUID,
+    store_id UUID,
+    store_name TEXT,
+    staff_email TEXT,
+    role TEXT,
+    is_self BOOLEAN
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT
+    m.id AS membership_id,
+    m.store_id,
+    s.name AS store_name,
+    COALESCE(u.email::TEXT, 'unknown') AS staff_email,
+    m.role,
+    (m.user_id = (select auth.uid())) AS is_self
+  FROM public.store_memberships m
+  JOIN public.stores s ON s.id = m.store_id
+  LEFT JOIN auth.users u ON u.id = m.user_id
+  WHERE public.is_store_owner(m.store_id)
+  ORDER BY s.name, m.created_at;
+$$;
+GRANT EXECUTE ON FUNCTION public.get_store_staff() TO authenticated;

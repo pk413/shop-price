@@ -337,7 +337,11 @@ def add_category(
     )
     if client is not None and clean_name:
         try:
-            client.table("categories").insert({"name": clean_name, "user_id": user["id"]}).execute()
+            active_store_id = getattr(request.state, "active_store_id", None) or None
+            cat_payload = {"name": clean_name, "user_id": user["id"]}
+            if active_store_id:
+                cat_payload["store_id"] = active_store_id
+            client.table("categories").insert(cat_payload).execute()
         except Exception as exc:
             logger.warning("Failed to add category: %s", exc)
             ctx = _load_admin_context(user["id"], access_token=token, error="Could not add category.")
@@ -514,20 +518,18 @@ def log_purchase(
                     return templates.TemplateResponse(
                         request, "admin.html", ctx, status_code=400
                     )
-                prod_insert = (
-                    client.table("products")
-                    .insert(
-                        {
-                            "name": clean_prod,
-                            "category_id": category_id or None,
-                            "image_url": uploaded_url,
-                            "unit_type": unit_type.strip() or "kg",
-                            "is_weight_based": unit_type in ("kg", "g", "L", "ml"),
-                            "user_id": user["id"],
-                        }
-                    )
-                    .execute()
-                )
+                active_store_id = getattr(request.state, "active_store_id", None) or None
+                prod_payload = {
+                    "name": clean_prod,
+                    "category_id": category_id or None,
+                    "image_url": uploaded_url,
+                    "unit_type": unit_type.strip() or "kg",
+                    "is_weight_based": unit_type in ("kg", "g", "L", "ml"),
+                    "user_id": user["id"],
+                }
+                if active_store_id:
+                    prod_payload["store_id"] = active_store_id
+                prod_insert = client.table("products").insert(prod_payload).execute()
                 product_id = prod_insert.data[0]["id"]
 
             prev_res = (
@@ -544,22 +546,24 @@ def log_purchase(
             )
             trend = determine_price_trend(unit_cost, prev_price)
 
-            client.table("purchase_logs").insert(
-                {
-                    "purchase_date": purchase_date,
-                    "product_id": product_id,
-                    "vendor_name": vendor_name.strip(),
-                    "bulk_format": bulk_format,
-                    "vendor_bulk_price": str(bulk_price),
-                    "quantity_per_bulk": str(qty),
-                    "unit_cost_price": str(unit_cost),
-                    "margin_percent": float(margin),
-                    "selling_price_per_unit": str(selling),
-                    "previous_unit_price": str(prev_price) if prev_price is not None else None,
-                    "price_trend": trend,
-                    "user_id": user["id"],
-                }
-            ).execute()
+            active_store_id = getattr(request.state, "active_store_id", None) or None
+            log_payload = {
+                "purchase_date": purchase_date,
+                "product_id": product_id,
+                "vendor_name": vendor_name.strip(),
+                "bulk_format": bulk_format,
+                "vendor_bulk_price": str(bulk_price),
+                "quantity_per_bulk": str(qty),
+                "unit_cost_price": str(unit_cost),
+                "margin_percent": float(margin),
+                "selling_price_per_unit": str(selling),
+                "previous_unit_price": str(prev_price) if prev_price is not None else None,
+                "price_trend": trend,
+                "user_id": user["id"],
+            }
+            if active_store_id:
+                log_payload["store_id"] = active_store_id
+            client.table("purchase_logs").insert(log_payload).execute()
         except Exception as exc:
             logger.warning("Failed to log purchase: %s", exc)
             ctx = _load_admin_context(
