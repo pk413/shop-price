@@ -81,3 +81,25 @@ def test_nav_hidden_when_unauthenticated_and_shown_when_logged_in():
         res_auth = client.get("/")
     assert res_auth.status_code == 200
     assert 'class="bottom-nav"' in res_auth.text
+
+
+def test_get_current_user_caches_token_and_evicts_on_logout():
+    from app.routers.auth import _USER_CACHE
+
+    _USER_CACHE.clear()
+    mock_client = MagicMock()
+    mock_client.auth.get_user.return_value = SimpleNamespace(
+        user=SimpleNamespace(id="u1", email="owner@shop.com")
+    )
+
+    with patch("app.routers.auth.get_supabase_client", return_value=mock_client):
+        client.cookies.set("shopprice_access_token", "cached-jwt-1")
+        client.get("/login")
+        client.get("/login")
+        assert mock_client.auth.get_user.call_count == 1
+
+        client.cookies.set("csrf_token", "test-csrf")
+        res_out = client.post("/logout", data={"csrf_token": "test-csrf"}, follow_redirects=False)
+        assert res_out.status_code == 303
+        assert "cached-jwt-1" not in _USER_CACHE
+    client.cookies.clear()
