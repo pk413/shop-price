@@ -93,3 +93,23 @@ CREATE POLICY store_memberships_insert_own ON public.store_memberships
               AND m.role = 'owner'
         )
     );
+
+DROP POLICY IF EXISTS store_memberships_update_owner ON public.store_memberships;
+CREATE POLICY store_memberships_update_owner ON public.store_memberships
+    FOR UPDATE TO authenticated
+    USING (
+        EXISTS (
+            SELECT 1 FROM public.store_memberships m
+            WHERE m.store_id = store_memberships.store_id
+              AND m.user_id = (select auth.uid())
+              AND m.role = 'owner'
+        )
+    )
+    WITH CHECK (
+        EXISTS (
+            SELECT 1 FROM public.store_memberships m
+            WHERE m.store_id = store_memberships.store_id
+              AND m.user_id = (select auth.uid())
+              AND m.role = 'owner'
+        )
+    );
