@@ -13,7 +13,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.config import get_settings
 from app.db import get_supabase_client
-from app.rbac import STORE_COOKIE, get_request_role, has_permission
+from app.rbac import STORE_COOKIE, build_staff_email, get_request_role, has_permission
 from app.routers.auth import SESSION_COOKIE, _is_cross_site, get_current_user
 from app.security import verify_csrf_token
 from app.services.pricing import (
@@ -111,6 +111,7 @@ def _load_admin_context(
     filter_product: str | None = None,
     filter_vendor: str | None = None,
     error: str | None = None,
+    message: str | None = None,
 ) -> dict:
     client = _get_authed_client(user_id, access_token=access_token)
     categories, logs = [], []
@@ -191,6 +192,7 @@ def _load_admin_context(
         "filter_product": filter_product or "",
         "filter_vendor": filter_vendor or "",
         "error": error,
+        "message": message,
     }
 
 
@@ -661,3 +663,102 @@ def assign_store_role(
         except Exception as exc:
             logger.warning("Failed to assign store role: %s", exc)
     return RedirectResponse(url="/admin", status_code=303)
+
+
+@router.post("/users")
+def create_store_user(
+    request: Request,
+    store_id: str = Form(...),
+    username: str = Form(...),
+    role: str = Form(...),
+    domain: str = Form(...),
+    default_password: str = Form(...),
+    csrf_token: str | None = Form(default=None),
+):
+    """Create a staff account formatted as {username}_{role}@{storename}.{domain} and assign its role."""
+    verify_csrf_token(request, csrf_token)
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    if not has_permission(get_request_role(request), "manage_stores"):
+        return Response("Forbidden", status_code=403)
+
+    token = request.cookies.get(SESSION_COOKIE)
+    client = _get_authed_client(user["id"], access_token=token)
+    if (
+        len(default_password) < 8
+        or not any(c.isalpha() for c in default_password)
+        or not any(c.isdigit() for c in default_password)
+    ):
+        ctx = _load_admin_context(
+            user["id"],
+            access_token=token,
+            error="Default password must be at least 8 characters and include a letter and a number.",
+        )
+        return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
+
+    if client is None:
+        ctx = _load_admin_context(user["id"], access_token=token, error="Database unavailable.")
+        return templates.TemplateResponse(request, "admin.html", ctx, status_code=500)
+
+    try:
+        st_rows = (
+            client.table("stores")
+            .select("id, name, company_id")
+            .eq("id", store_id.strip())
+            .limit(1)
+            .execute()
+        ).data
+        if not st_rows:
+            raise ValueError("Selected store not found.")
+        store = st_rows[0]
+        staff_email = build_staff_email(username, role, store["name"], domain)
+        clean_role = role.strip().lower()
+
+        service_client = get_supabase_client(use_service_role=True)
+        if service_client is not None:
+            created = service_client.auth.admin.create_user(
+                {"email": staff_email, "password": default_password, "email_confirm": True}
+            )
+            new_user_id = created.user.id if created and created.user else None
+        else:
+            from supabase import create_client
+
+            settings = get_settings()
+            temp_client = create_client(settings.supabase_url, settings.supabase_anon_key)
+            signed = temp_client.auth.sign_up({"email": staff_email, "password": default_password})
+            new_user_id = signed.user.id if signed and signed.user else None
+
+        if not new_user_id:
+            raise ValueError("Could not create auth user.")
+
+        client.table("store_memberships").insert(
+            {
+                "user_id": new_user_id,
+                "company_id": store["company_id"],
+                "store_id": store["id"],
+                "role": clean_role,
+            },
+            returning="minimal",
+        ).execute()
+    except ValueError as exc:
+        ctx = _load_admin_context(user["id"], access_token=token, error=str(exc))
+        return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
+    except Exception as exc:
+        logger.warning("Failed to create team user: %s", exc)
+        ctx = _load_admin_context(
+            user["id"],
+            access_token=token,
+            error=f"Could not create user: {exc}",
+        )
+        return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
+
+    ctx = _load_admin_context(
+        user["id"],
+        access_token=token,
+        message=(
+            f"Team user created! Login: {staff_email} | Default Password: {default_password} "
+            f"(Role: {clean_role}). Share these credentials so they can change their password after signing in."
+        ),
+    )
+    return templates.TemplateResponse(request, "admin.html", ctx)

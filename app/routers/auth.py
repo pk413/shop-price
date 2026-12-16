@@ -288,3 +288,75 @@ async def switch_store(
         path="/",
     )
     return response
+
+
+@router.get("/change-password", response_class=HTMLResponse)
+def change_password_page(request: Request):
+    """Render password change page for authenticated users."""
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    return templates.TemplateResponse(
+        request, "change_password.html", {"active_page": "password", "error": None, "message": None}
+    )
+
+
+@router.post("/change-password")
+def change_password_submit(
+    request: Request,
+    new_password: str = Form(...),
+    confirm_password: str = Form(...),
+    csrf_token: str | None = Form(default=None),
+):
+    """Update authenticated user's password in Supabase Auth."""
+    verify_csrf_token(request, csrf_token)
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    if new_password != confirm_password:
+        return templates.TemplateResponse(
+            request,
+            "change_password.html",
+            {"active_page": "password", "error": "Passwords do not match.", "message": None},
+            status_code=400,
+        )
+    if len(new_password) < 8 or not any(c.isalpha() for c in new_password) or not any(c.isdigit() for c in new_password):
+        return templates.TemplateResponse(
+            request,
+            "change_password.html",
+            {
+                "active_page": "password",
+                "error": "Password must be at least 8 characters and include a letter and a number.",
+                "message": None,
+            },
+            status_code=400,
+        )
+
+    token = request.cookies.get(SESSION_COOKIE, "")
+    settings = get_settings()
+    try:
+        import httpx
+
+        resp = httpx.put(
+            f"{settings.supabase_url.rstrip('/')}/auth/v1/user",
+            headers={
+                "apikey": settings.supabase_anon_key,
+                "Authorization": f"Bearer {token}",
+            },
+            json={"password": new_password},
+            timeout=10.0,
+        )
+        if resp.status_code >= 400:
+            raise ValueError(resp.text)
+    except Exception:
+        return templates.TemplateResponse(
+            request,
+            "change_password.html",
+            {"active_page": "password", "error": "Could not update password. Please sign in again.", "message": None},
+            status_code=400,
+        )
+    return templates.TemplateResponse(
+        request,
+        "change_password.html",
+        {"active_page": "password", "error": None, "message": "Password updated successfully!"},
+    )

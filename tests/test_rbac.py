@@ -78,3 +78,60 @@ def test_get_user_stores_and_create_company_store():
     )
     stores = get_user_stores(mock_client, "u1")
     assert stores == [{"id": "s1", "name": "Main Branch", "role": "owner"}]
+
+
+def test_build_staff_email_and_create_store_user():
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    from app.rbac import build_staff_email
+
+    assert build_staff_email("Raju", "cashier", "Store 001", "pk.in") == "raju_cashier@store001.pk.in"
+
+    mock_client = MagicMock()
+    mock_client.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = SimpleNamespace(
+        data=[{"id": "s1", "name": "Store001", "company_id": "c1"}]
+    )
+    mock_service = MagicMock()
+    mock_service.auth.admin.create_user.return_value = SimpleNamespace(user=SimpleNamespace(id="staff-u1"))
+
+    user = {"id": "u1", "email": "owner@shop.com"}
+    client.cookies.set("csrf_token", "test-csrf")
+    with patch("app.routers.admin.get_current_user", return_value=user), \
+         patch("app.routers.admin._get_authed_client", return_value=mock_client), \
+         patch("app.routers.admin.get_supabase_client", return_value=mock_service):
+        res = client.post(
+            "/admin/users",
+            data={
+                "store_id": "s1",
+                "username": "raju",
+                "role": "cashier",
+                "domain": "pk.in",
+                "default_password": "Shop@1234",
+                "csrf_token": "test-csrf",
+            },
+        )
+    assert res.status_code == 200
+    assert "raju_cashier@store001.pk.in" in res.text
+    client.cookies.clear()
+
+
+def test_change_password_submits_put_to_supabase():
+    from types import SimpleNamespace
+    user = {"id": "u1", "email": "raju_cashier@store001.pk.in"}
+    client.cookies.set("csrf_token", "test-csrf")
+    client.cookies.set("shopprice_access_token", "jwt-123")
+    with patch("app.routers.auth.get_current_user", return_value=user), \
+         patch("httpx.put", return_value=SimpleNamespace(status_code=200, text="{}")) as mock_put:
+        res = client.post(
+            "/change-password",
+            data={
+                "new_password": "NewPass@99",
+                "confirm_password": "NewPass@99",
+                "csrf_token": "test-csrf",
+            },
+        )
+    assert res.status_code == 200
+    assert "Password updated successfully!" in res.text
+    mock_put.assert_called_once()
+    client.cookies.clear()

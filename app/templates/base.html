@@ -34,6 +34,7 @@
         <span aria-hidden="true">👤</span>
         <span>{{ (request.state.user.email or "Owner").split("@")[0] }}</span>
       </span>
+      <a href="/change-password" style="min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.4); color: #fff; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center;">Password</a>
       <form method="post" action="/logout" style="margin: 0;">
         <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}">
         <button type="submit" style="min-height: 40px; padding: 6px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.4); background: transparent; color: #fff; font-weight: 700; cursor: pointer;">

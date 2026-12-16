@@ -8,6 +8,11 @@
     {{ error }}
   </div>
   {% endif %}
+  {% if message %}
+  <div role="status" style="background: #DCFCE7; color: #166534; padding: 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 600;">
+    {{ message }}
+  </div>
+  {% endif %}
   <form method="post" action="/admin/log" enctype="multipart/form-data" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; background: var(--surface); padding: 18px; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 24px;">
     <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
     <input type="hidden" id="price_mode" name="price_mode" value="margin">
@@ -184,6 +189,43 @@
       <button type="submit" style="min-height: 48px; padding: 8px 18px; background: var(--primary); color: #fff; font-weight: 700; border: none; border-radius: 8px; cursor: pointer;">Switch Store</button>
     </form>
   </div>
+  <h3 style="margin: 18px 0 8px;">Add Team User (<code>username_role@storename.domain</code>)</h3>
+  <form method="post" action="/admin/users" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 18px;">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
+    <div>
+      <label for="new_user_store_id" style="font-weight: 600; display: block;">Store *</label>
+      <select id="new_user_store_id" name="store_id" required style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
+        {% for st in request.state.stores %}
+        <option value="{{ st.id }}">{{ st.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="new_username" style="font-weight: 600; display: block;">Username *</label>
+      <input id="new_username" name="username" type="text" required placeholder="e.g. raju" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div>
+      <label for="new_user_role" style="font-weight: 600; display: block;">Role *</label>
+      <select id="new_user_role" name="role" required style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
+        <option value="cashier">Cashier</option>
+        <option value="manager">Manager</option>
+        <option value="owner">Owner</option>
+      </select>
+    </div>
+    <div>
+      <label for="new_user_domain" style="font-weight: 600; display: block;">Domain *</label>
+      <input id="new_user_domain" name="domain" type="text" required placeholder="e.g. pk.in" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div>
+      <label for="default_password" style="font-weight: 600; display: block;">Default Password *</label>
+      <input id="default_password" name="default_password" type="text" required value="Shop@1234" minlength="8" style="width: 100%; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div style="display: flex; align-items: flex-end;">
+      <button type="submit" style="width: 100%; min-height: 48px; background: var(--primary); color: #fff; font-weight: 700; border: none; border-radius: 8px; cursor: pointer;">Create Team User</button>
+    </div>
+  </form>
+
+  <h3 style="margin: 12px 0 8px;">Assign Existing User Role (by UUID)</h3>
   <form method="post" action="/admin/memberships" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
     <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
     <div>

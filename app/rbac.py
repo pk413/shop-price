@@ -53,3 +53,19 @@ def get_user_stores(client, user_id: str) -> list[dict]:
         ]
     except Exception:
         return []
+
+
+def build_staff_email(username: str, role: str, store_name: str, domain: str) -> str:
+    """Build standardized staff login email: {username}_{role}@{storename}.{domain}."""
+    import re
+
+    user_slug = re.sub(r"[^a-z0-9._-]", "", (username or "").strip().lower())
+    role_slug = (role or "").strip().lower()
+    store_slug = re.sub(r"[^a-z0-9-]", "", (store_name or "").strip().lower())
+    domain_slug = re.sub(r"[^a-z0-9.-]", "", (domain or "").strip().lstrip(".").lower())
+
+    if not user_slug or not store_slug or "." not in domain_slug:
+        raise ValueError("Provide a valid username, store name, and domain (e.g. pk.in).")
+    if role_slug not in ROLE_PERMISSIONS:
+        raise ValueError("Role must be owner, manager, or cashier.")
+    return f"{user_slug}_{role_slug}@{store_slug}.{domain_slug}"
