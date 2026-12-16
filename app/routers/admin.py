@@ -587,19 +587,25 @@ def create_company_store(
     )
     if client is not None and company_name.strip() and store_name.strip():
         try:
-            comp_res = client.table("companies").insert({"name": company_name.strip()}).execute()
-            comp_id = comp_res.data[0]["id"]
-            store_res = client.table("stores").insert(
-                {"company_id": comp_id, "name": store_name.strip()}
+            import uuid
+
+            comp_id = str(uuid.uuid4())
+            store_id = str(uuid.uuid4())
+            client.table("companies").insert(
+                {"id": comp_id, "name": company_name.strip()}, returning="minimal"
             ).execute()
-            store_id = store_res.data[0]["id"]
+            client.table("stores").insert(
+                {"id": store_id, "company_id": comp_id, "name": store_name.strip()},
+                returning="minimal",
+            ).execute()
             client.table("store_memberships").insert(
                 {
                     "user_id": user["id"],
                     "company_id": comp_id,
                     "store_id": store_id,
                     "role": "owner",
-                }
+                },
+                returning="minimal",
             ).execute()
         except Exception as exc:
             logger.warning("Failed to create company/store: %s", exc)
