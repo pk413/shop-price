@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Archived Products — ShopPrice{% endblock %}
+{% block content %}
+<section aria-label="Archived Products">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+    <h2 style="margin: 0;">Archived Products (Removed from Home)</h2>
+    <a href="/admin" style="min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--primary); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center;">← Back to Admin</a>
+  </div>
+  <p style="color: var(--text-muted); margin-bottom: 16px;">
+    These products are hidden from the Home page, while all their purchase logs remain preserved in Admin and Metrics.
+  </p>
+
+  <div style="overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);">
+    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border); background: var(--surface-subtle);">
+          <th style="padding: 12px;">Product</th>
+          <th style="padding: 12px;">Unit</th>
+          <th style="padding: 12px;">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in archived_products %}
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td style="padding: 12px; font-weight: 600;">{{ item.name }}</td>
+          <td style="padding: 12px;">{{ item.unit_type }}</td>
+          <td style="padding: 12px;">
+            <form method="post" action="/admin/products/{{ item.id }}/restore" style="margin: 0;">
+              <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
+              <button type="submit" style="min-height: 44px; padding: 6px 14px; background: var(--primary); color: #fff; font-weight: 700; border: none; border-radius: 8px; cursor: pointer;">
+                Restore to Home
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" style="padding: 18px; text-align: center; color: var(--text-muted);">No archived products.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
