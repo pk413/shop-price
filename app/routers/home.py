@@ -32,13 +32,13 @@ def _fetch_home_data(
         cat_map = {c["id"]: c["name"] for c in (cat_res.data or [])}
 
         prod_query = client.table("products").select(
-            "id, name, category_id, image_url, unit_type, is_weight_based"
+            "id, name, category_id, image_url, unit_type, is_weight_based, is_active"
         )
         search_term = (q or "").strip()
         if search_term:
             prod_query = prod_query.ilike("name", f"%{search_term}%")
         prod_res = prod_query.order("name").execute()
-        products_raw = prod_res.data or []
+        products_raw = [p for p in (prod_res.data or []) if p.get("is_active", True)]
 
         product_ids = [p["id"] for p in products_raw]
         latest_price: dict[str, Decimal] = {}

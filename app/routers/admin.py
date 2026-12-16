@@ -573,3 +573,76 @@ def log_purchase(
 
     return RedirectResponse(url="/admin", status_code=303)
 
+
+
+@router.get("/archived", response_class=HTMLResponse)
+def archived_products_page(request: Request):
+    """Render archived products removed from Home (owner/manager only)."""
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    if not has_permission(get_request_role(request), "admin"):
+        return Response("Forbidden", status_code=403)
+    token = request.cookies.get(SESSION_COOKIE)
+    client = _get_authed_client(user["id"], access_token=token)
+    archived: list[dict] = []
+    if client is not None:
+        try:
+            archived = (
+                client.table("products")
+                .select("id, name, unit_type")
+                .eq("is_active", False)
+                .order("name")
+                .execute()
+            ).data or []
+        except Exception as exc:
+            logger.warning("Failed to load archived products: %s", exc)
+    return templates.TemplateResponse(
+        request,
+        "archived.html",
+        {"active_page": "admin", "archived_products": archived},
+    )
+
+
+@router.post("/products/{product_id}/archive")
+def archive_product(
+    request: Request,
+    product_id: str,
+    csrf_token: str | None = Form(default=None),
+):
+    """Hide product from Home page while preserving all purchase_logs."""
+    verify_csrf_token(request, csrf_token)
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    if not has_permission(get_request_role(request), "admin"):
+        return Response("Forbidden", status_code=403)
+    client = _get_authed_client(user["id"], access_token=request.cookies.get(SESSION_COOKIE))
+    if client is not None:
+        try:
+            client.table("products").update({"is_active": False}).eq("id", product_id).execute()
+        except Exception as exc:
+            logger.warning("Failed to archive product: %s", exc)
+    return RedirectResponse(url="/", status_code=303)
+
+
+@router.post("/products/{product_id}/restore")
+def restore_product(
+    request: Request,
+    product_id: str,
+    csrf_token: str | None = Form(default=None),
+):
+    """Restore an archived product back to the Home page."""
+    verify_csrf_token(request, csrf_token)
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    if not has_permission(get_request_role(request), "admin"):
+        return Response("Forbidden", status_code=403)
+    client = _get_authed_client(user["id"], access_token=request.cookies.get(SESSION_COOKIE))
+    if client is not None:
+        try:
+            client.table("products").update({"is_active": True}).eq("id", product_id).execute()
+        except Exception as exc:
+            logger.warning("Failed to restore product: %s", exc)
+    return RedirectResponse(url="/admin/archived", status_code=303)

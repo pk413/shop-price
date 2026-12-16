@@ -150,3 +150,29 @@ def test_admin_log_requires_image_only_when_existing_product_has_none():
         )
     assert res.status_code == 400
     assert "please upload a product image" in res.text.lower()
+
+
+def test_archive_and_restore_product_preserves_logs_and_blocks_cashier():
+    mock_client = MagicMock()
+    mock_client.table.return_value.select.return_value.eq.return_value.order.return_value.execute.return_value = SimpleNamespace(
+        data=[{"id": "p1", "name": "Old Soap", "unit_type": "pcs"}]
+    )
+
+    owner = {"id": "u1", "email": "owner@pk.in"}
+    client.cookies.set("csrf_token", "test-csrf")
+    with patch("app.routers.admin.get_current_user", return_value=owner), \
+         patch("app.routers.admin.get_request_role", return_value="manager"), \
+         patch("app.routers.admin._get_authed_client", return_value=mock_client):
+        res_arch = client.post("/admin/products/p1/archive", data={"csrf_token": "test-csrf"}, follow_redirects=False)
+        assert res_arch.status_code == 303
+        res_page = client.get("/admin/archived")
+        assert res_page.status_code == 200
+        assert "Old Soap" in res_page.text
+        res_rest = client.post("/admin/products/p1/restore", data={"csrf_token": "test-csrf"}, follow_redirects=False)
+        assert res_rest.status_code == 303
+
+    with patch("app.routers.admin.get_current_user", return_value=owner), \
+         patch("app.routers.admin.get_request_role", return_value="cashier"):
+        assert client.post("/admin/products/p1/archive", data={"csrf_token": "test-csrf"}).status_code == 403
+        assert client.get("/admin/archived").status_code == 403
+    client.cookies.clear()

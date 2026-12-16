@@ -2,7 +2,10 @@
 {% block title %}Admin — ShopPrice{% endblock %}
 {% block content %}
 <section aria-label="Bulk Purchase Logger">
-  <h2 style="margin-bottom: 14px;">Log Vendor Purchase</h2>
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+    <h2 style="margin: 0;">Log Vendor Purchase</h2>
+    <a href="/admin/archived" style="min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--primary); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center;">Archived Products</a>
+  </div>
   {% if error %}
   <div role="alert" style="background: #FEE2E2; color: #991B1B; padding: 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 600;">
     {{ error }}
