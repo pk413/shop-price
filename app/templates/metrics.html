@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Metrics — ShopPrice{% endblock %}
 {% block content %}
-<section aria-label="Price Trend Summary" style="margin-bottom: 24px;">
-  <h2 style="margin-bottom: 14px;">Price Change Summary</h2>
+<section aria-label="Price Trend Summary" style="margin-bottom: 18px;">
+  <details open style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px;">
+    <summary style="font-size: 1.2rem; font-weight: 700; cursor: pointer; min-height: 48px; display: flex; align-items: center; list-style: none;">Price Change Summary</summary>
+    <div style="margin-top: 12px;">
 
   {% if load_error %}
   <div role="alert" style="background: #FEE2E2; color: #991B1B; padding: 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 600;">
@@ -24,10 +26,14 @@
       <div style="font-size: 2rem; font-weight: 800; color: var(--stable);">{{ counts.stable }}</div>
     </div>
   </div>
+    </div>
+  </details>
 </section>
 
-<section aria-label="Individual Product Price Tracker">
-  <h2 style="margin-bottom: 12px;">Individual Price Tracker</h2>
+<section aria-label="Individual Product Price Tracker" style="margin-bottom: 18px;">
+  <details open style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px;">
+    <summary style="font-size: 1.2rem; font-weight: 700; cursor: pointer; min-height: 48px; display: flex; align-items: center; list-style: none;">Individual Price Tracker</summary>
+    <div style="margin-top: 12px;">
   <form method="get" action="/metrics" hx-get="/metrics" hx-target="#metrics-results" hx-swap="outerHTML" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px;">
     <div>
       <label for="product_id" style="font-weight: 600; display: block; font-size: 0.85rem;">Product</label>
@@ -50,5 +56,7 @@
   </form>
 
   {% include "partials/metrics_results.html" %}
+    </div>
+  </details>
 </section>
 {% endblock %}
