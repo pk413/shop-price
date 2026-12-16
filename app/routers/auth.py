@@ -23,6 +23,9 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 RATE_LIMIT_MAX = 10
 RATE_LIMIT_WINDOW_SEC = 60
 _AUTH_ATTEMPTS: dict[str, deque[float]] = defaultdict(deque)
+USER_CACHE_TTL_SEC = 60
+_USER_CACHE: dict[str, tuple[float, dict]] = {}
+_USER_CACHE_LOCK = threading.Lock()
 _AUTH_LOCK = threading.Lock()
 
 
@@ -62,17 +65,31 @@ def _is_cross_site(request: Request) -> bool:
 
 
 def get_current_user(request: Request) -> dict | None:
-    """Return authenticated user dict from session cookie, or None."""
+    """Return authenticated user dict from session cookie (60s TTL cache), or None."""
     token = request.cookies.get(SESSION_COOKIE)
     if not token:
         return None
+    now = time.monotonic()
+    with _USER_CACHE_LOCK:
+        cached = _USER_CACHE.get(token)
+        if cached and cached[0] > now:
+            return dict(cached[1])
+        if cached:
+            _USER_CACHE.pop(token, None)
     client = get_supabase_client(use_service_role=False)
     if client is None:
         return None
     try:
         res = client.auth.get_user(token)
         if res and res.user:
-            return {"id": res.user.id, "email": res.user.email}
+            user_data = {"id": res.user.id, "email": res.user.email}
+            with _USER_CACHE_LOCK:
+                if len(_USER_CACHE) > 256:
+                    expired = [k for k, (exp, _) in _USER_CACHE.items() if exp <= now]
+                    for k in expired:
+                        _USER_CACHE.pop(k, None)
+                _USER_CACHE[token] = (now + USER_CACHE_TTL_SEC, user_data)
+            return dict(user_data)
     except Exception:
         return None
     return None
@@ -237,8 +254,12 @@ async def logout(
     request: Request,
     csrf_token: str | None = Form(default=None),
 ) -> RedirectResponse:
-    """Clear session cookie and redirect to Home."""
+    """Clear session cookie, evict token cache, and redirect to Home."""
     verify_csrf_token(request, csrf_token)
+    token = request.cookies.get(SESSION_COOKIE)
+    if token:
+        with _USER_CACHE_LOCK:
+            _USER_CACHE.pop(token, None)
     response = RedirectResponse(url="/", status_code=303)
     response.delete_cookie(SESSION_COOKIE)
     return response
