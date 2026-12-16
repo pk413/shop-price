@@ -70,3 +70,26 @@ DROP POLICY IF EXISTS store_memberships_select_own ON public.store_memberships;
 CREATE POLICY store_memberships_select_own ON public.store_memberships
     FOR SELECT TO authenticated
     USING ((select auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS companies_insert_auth ON public.companies;
+CREATE POLICY companies_insert_auth ON public.companies
+    FOR INSERT TO authenticated
+    WITH CHECK (true);
+
+DROP POLICY IF EXISTS stores_insert_auth ON public.stores;
+CREATE POLICY stores_insert_auth ON public.stores
+    FOR INSERT TO authenticated
+    WITH CHECK (true);
+
+DROP POLICY IF EXISTS store_memberships_insert_own ON public.store_memberships;
+CREATE POLICY store_memberships_insert_own ON public.store_memberships
+    FOR INSERT TO authenticated
+    WITH CHECK (
+        (select auth.uid()) = user_id
+        OR EXISTS (
+            SELECT 1 FROM public.store_memberships m
+            WHERE m.store_id = store_memberships.store_id
+              AND m.user_id = (select auth.uid())
+              AND m.role = 'owner'
+        )
+    );
