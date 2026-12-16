@@ -218,3 +218,53 @@ AS $$
   ORDER BY s.name, m.created_at;
 $$;
 GRANT EXECUTE ON FUNCTION public.get_store_staff() TO authenticated;
+
+ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS created_by UUID DEFAULT auth.uid();
+
+DROP POLICY IF EXISTS companies_select_member ON public.companies;
+CREATE POLICY companies_select_member ON public.companies
+    FOR SELECT TO authenticated
+    USING (
+        created_by = (select auth.uid())
+        OR EXISTS (
+            SELECT 1 FROM public.store_memberships m
+            WHERE m.company_id = companies.id
+              AND m.user_id = (select auth.uid())
+        )
+    );
+
+CREATE OR REPLACE FUNCTION public.create_store_for_company(
+    p_company_id UUID,
+    p_store_name TEXT
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_uid UUID := (select auth.uid());
+    v_store_id UUID;
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION 'Authentication required';
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM public.companies
+        WHERE id = p_company_id AND (created_by = v_uid OR EXISTS (
+            SELECT 1 FROM public.store_memberships m
+            WHERE m.company_id = p_company_id AND m.user_id = v_uid AND m.role = 'owner'
+        ))
+    ) THEN
+        RAISE EXCEPTION 'Not authorized for this company';
+    END IF;
+    INSERT INTO public.stores (company_id, name) VALUES (p_company_id, trim(p_store_name)) RETURNING id INTO v_store_id;
+    INSERT INTO public.store_memberships (user_id, company_id, store_id, role)
+    VALUES (v_uid, p_company_id, v_store_id, 'owner');
+    UPDATE public.categories SET store_id = v_store_id, company_id = p_company_id WHERE user_id = v_uid AND store_id IS NULL;
+    UPDATE public.products SET store_id = v_store_id, company_id = p_company_id WHERE user_id = v_uid AND store_id IS NULL;
+    UPDATE public.purchase_logs SET store_id = v_store_id, company_id = p_company_id WHERE user_id = v_uid AND store_id IS NULL;
+    RETURN v_store_id;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.create_store_for_company(UUID, TEXT) TO authenticated;

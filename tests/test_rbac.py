@@ -44,7 +44,11 @@ def test_cashier_blocked_from_admin_and_metrics():
 
 
 def test_switch_store_sets_httponly_cookie_with_csrf():
-    user = {"id": "u1", "email": "owner@shop.com"}
+    from app.routers.profile import _clean_staff_name
+
+    assert _clean_staff_name("raju_cashier@store001.pk.in", "cashier") == "raju"
+
+    user = {"id": "u1", "email": "owner@pk.in"}
     client.cookies.set("csrf_token", "test-csrf")
     with patch("app.routers.auth.get_current_user", return_value=user):
         res = client.post(
@@ -95,7 +99,11 @@ def test_build_staff_email_and_create_store_user():
     mock_service = MagicMock()
     mock_service.auth.admin.create_user.return_value = SimpleNamespace(user=SimpleNamespace(id="staff-u1"))
 
-    user = {"id": "u1", "email": "owner@shop.com"}
+    from app.routers.profile import _clean_staff_name
+
+    assert _clean_staff_name("raju_cashier@store001.pk.in", "cashier") == "raju"
+
+    user = {"id": "u1", "email": "owner@pk.in"}
     client.cookies.set("csrf_token", "test-csrf")
     with patch("app.routers.profile.get_current_user", return_value=user), \
          patch("app.routers.profile._authed_client", return_value=mock_client), \
@@ -117,7 +125,11 @@ def test_build_staff_email_and_create_store_user():
 
 
 def test_profile_renders_company_store_and_role_controls():
-    user = {"id": "u1", "email": "owner@shop.com"}
+    from app.routers.profile import _clean_staff_name
+
+    assert _clean_staff_name("raju_cashier@store001.pk.in", "cashier") == "raju"
+
+    user = {"id": "u1", "email": "owner@pk.in"}
     with patch("app.main.get_current_user", return_value=user), \
          patch("app.routers.profile.get_current_user", return_value=user):
         res = client.get("/profile")
