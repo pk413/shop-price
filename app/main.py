@@ -39,6 +39,9 @@ async def security_and_csrf_middleware(request: Request, call_next):
     response.headers.setdefault(
         "Permissions-Policy", "camera=(self), microphone=(), geolocation=()"
     )
+    if request.state.user and not request.url.path.startswith("/static/"):
+        response.headers.setdefault("Cache-Control", "no-store, private")
+        response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
     return response
 
 
