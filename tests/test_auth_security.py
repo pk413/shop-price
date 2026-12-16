@@ -67,3 +67,13 @@ def test_security_headers_present():
     assert res.headers.get("x-frame-options") == "DENY"
     assert res.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
     assert "camera=(self)" in res.headers.get("permissions-policy", "")
+
+
+def test_authenticated_responses_have_no_store_headers():
+    from unittest.mock import patch
+
+    with patch("app.main.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}):
+        res = client.get("/health")
+    assert res.status_code == 200
+    assert res.headers.get("cache-control") == "no-store, private"
+    assert res.headers.get("x-robots-tag") == "noindex, nofollow"
