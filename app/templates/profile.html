@@ -14,17 +14,20 @@
   </div>
   {% endif %}
 
-  <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 20px;">
-    <div style="font-weight: 700; font-size: 1.15rem; margin-bottom: 6px;">👤 {{ (user.email or "Owner").split("@")[0] }}</div>
-    <div style="color: var(--text-muted); font-size: 0.95rem;">
-      Email: {{ user.email }} · Active Role: <strong style="text-transform: uppercase;">{{ request.state.role | default('owner') }}</strong>
+  <details open style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px;">
+    <summary style="font-weight: 700; font-size: 1.05rem; cursor: pointer;">Account Details</summary>
+    <div style="margin-top: 12px;">
+      <div style="font-weight: 700; font-size: 1.15rem; margin-bottom: 6px;">👤 {{ (user.email or "Owner").split("@")[0] }}</div>
+      <div style="color: var(--text-muted); font-size: 0.95rem;">
+        Email: {{ user.email }} · Active Role: <strong style="text-transform: uppercase;">{{ request.state.role | default('owner') }}</strong>
+      </div>
     </div>
-  </div>
+  </details>
 
   {% if request.state.stores and (request.state.role | default('owner')) != 'cashier' %}
-  <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 20px;">
-    <h3 style="margin-bottom: 10px;">Active Store Switcher</h3>
-    <form method="post" action="/stores/switch" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+  <details open style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px;">
+    <summary style="font-weight: 700; font-size: 1.05rem; cursor: pointer;">Active Store Switcher</summary>
+    <form method="post" action="/stores/switch" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px;">
       <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
       <select name="store_id" aria-label="Switch Active Store" style="min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff; flex: 1; min-width: 220px;">
         {% for st in request.state.stores %}
@@ -33,7 +36,7 @@
       </select>
       <button type="submit" style="min-height: 48px; padding: 8px 18px; background: var(--primary); color: #fff; font-weight: 700; border: none; border-radius: 8px; cursor: pointer;">Switch Store</button>
     </form>
-  </div>
+  </details>
   {% endif %}
 
   {% if (request.state.role | default('owner')) == 'owner' %}
