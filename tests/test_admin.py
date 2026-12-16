@@ -75,7 +75,7 @@ def test_htmx_js_served_and_admin_partial_swap():
     with patch("app.routers.admin.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}):
         res_htmx = client.get("/admin", headers={"HX-Request": "true"})
     assert res_htmx.status_code == 200
-    assert res_htmx.headers.get("vary") == "HX-Request"
+    assert "HX-Request" in (res_htmx.headers.get("vary") or "")
     assert 'id="logs-table"' in res_htmx.text
     assert "<html" not in res_htmx.text.lower()
 
