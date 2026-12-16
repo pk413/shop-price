@@ -158,7 +158,7 @@ def login_submit(
             status_code=401,
         )
 
-    response = RedirectResponse(url="/admin", status_code=303)
+    response = RedirectResponse(url="/", status_code=303)
     response.set_cookie(
         key=SESSION_COOKIE,
         value=auth_res.session.access_token,
@@ -224,7 +224,19 @@ def register_submit(
         )
 
     try:
-        client.auth.sign_up({"email": clean_email, "password": password})
+        reg_res = client.auth.sign_up({"email": clean_email, "password": password})
+        if reg_res and reg_res.session and reg_res.session.access_token:
+            settings = get_settings()
+            res = RedirectResponse(url="/", status_code=303)
+            res.set_cookie(
+                key=SESSION_COOKIE,
+                value=reg_res.session.access_token,
+                httponly=True,
+                samesite="lax",
+                secure=settings.app_env == "production",
+                path="/",
+            )
+            return res
     except Exception as exc:
         raw = str(exc)
         err_msg = (

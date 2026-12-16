@@ -49,7 +49,7 @@ def test_login_sets_httponly_cookie_on_success():
             follow_redirects=False,
         )
     assert res.status_code == 303
-    assert res.headers["location"] == "/admin"
+    assert res.headers["location"] == "/"
     assert "shopprice_access_token=jwt-token-123" in res.headers.get("set-cookie", "")
     assert "httponly" in res.headers.get("set-cookie", "").lower()
 
