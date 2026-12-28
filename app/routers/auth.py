@@ -170,6 +170,63 @@ def login_submit(
     return response
 
 
+@router.get("/forgot-password", response_class=HTMLResponse)
+def forgot_password_page(request: Request):
+    """Render the self-service Forgot Password page."""
+    return templates.TemplateResponse(
+        request, "auth.html", {"active_page": "auth", "mode": "forgot"}
+    )
+
+
+@router.post("/forgot-password")
+def forgot_password_submit(
+    request: Request,
+    email: str = Form(...),
+    csrf_token: str | None = Form(default=None),
+):
+    """Trigger Supabase Auth password reset email without disclosing account existence."""
+    verify_csrf_token(request, csrf_token)
+    if _is_cross_site(request):
+        return templates.TemplateResponse(
+            request,
+            "auth.html",
+            {"active_page": "auth", "mode": "forgot", "error": "Cross-site requests are not allowed.", "message": None},
+            status_code=403,
+        )
+    client_ip = request.client.host if request.client else "unknown"
+    if _is_rate_limited(client_ip):
+        return templates.TemplateResponse(
+            request,
+            "auth.html",
+            {"active_page": "auth", "mode": "forgot", "error": "Too many attempts. Please wait a minute and try again.", "message": None},
+            status_code=429,
+        )
+    clean_email = email.strip().lower()
+    if not EMAIL_RE.match(clean_email):
+        return templates.TemplateResponse(
+            request,
+            "auth.html",
+            {"active_page": "auth", "mode": "forgot", "error": "Please enter a valid email address.", "message": None},
+            status_code=400,
+        )
+    client = get_supabase_client(use_service_role=False)
+    if client is not None:
+        from contextlib import suppress
+
+        with suppress(Exception):
+            client.auth.reset_password_for_email(clean_email)
+    return templates.TemplateResponse(
+        request,
+        "auth.html",
+        {
+            "active_page": "auth",
+            "mode": "forgot",
+            "error": None,
+            "message": "If an account exists for that email, a password reset link has been sent.",
+        },
+    )
+
+
 @router.get("/register", response_class=HTMLResponse)
 def register_page(request: Request):
     """Render the registration page."""
