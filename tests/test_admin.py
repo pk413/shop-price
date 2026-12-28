@@ -128,7 +128,7 @@ def test_admin_suggestions_products_and_vendors():
 
 def test_admin_log_requires_image_only_when_existing_product_has_none():
     mock_client = MagicMock()
-    mock_client.table.return_value.select.return_value.eq.return_value.execute.return_value = SimpleNamespace(
+    mock_client.table.return_value.select.return_value.eq.return_value.ilike.return_value.limit.return_value.execute.return_value = SimpleNamespace(
         data=[{"id": "p1", "name": "Toor Dal", "image_url": ""}]
     )
     with patch("app.routers.admin.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}), \
@@ -160,7 +160,7 @@ def test_admin_log_existing_product_without_image_uploads_and_updates():
     buf = BytesIO()
     Image.new("RGB", (2, 2), color="red").save(buf, format="PNG")
     mock_client = MagicMock()
-    mock_client.table.return_value.select.return_value.eq.return_value.execute.return_value = SimpleNamespace(
+    mock_client.table.return_value.select.return_value.eq.return_value.ilike.return_value.limit.return_value.execute.return_value = SimpleNamespace(
         data=[{"id": "p1", "name": "Toor Dal", "image_url": ""}]
     )
     mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value.order.return_value.limit.return_value.execute.return_value = SimpleNamespace(data=[])
@@ -202,7 +202,7 @@ def test_admin_log_existing_product_reports_save_failure_when_upload_returns_non
     buf = BytesIO()
     Image.new("RGB", (2, 2), color="red").save(buf, format="PNG")
     mock_client = MagicMock()
-    mock_client.table.return_value.select.return_value.eq.return_value.execute.return_value = SimpleNamespace(
+    mock_client.table.return_value.select.return_value.eq.return_value.ilike.return_value.limit.return_value.execute.return_value = SimpleNamespace(
         data=[{"id": "p1", "name": "Toor Dal", "image_url": ""}]
     )
     with patch("app.routers.admin.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}), \
@@ -233,7 +233,7 @@ def test_admin_log_existing_product_updates_category_id():
     mock_client.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = SimpleNamespace(
         data=[{"id": "cat-2"}]
     )
-    mock_client.table.return_value.select.return_value.eq.return_value.execute.return_value = SimpleNamespace(
+    mock_client.table.return_value.select.return_value.eq.return_value.ilike.return_value.limit.return_value.execute.return_value = SimpleNamespace(
         data=[{"id": "p1", "name": "Toor Dal", "image_url": "https://cdn.example.com/dal.png"}]
     )
     mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value.limit.return_value.execute.return_value = SimpleNamespace(

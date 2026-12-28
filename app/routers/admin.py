@@ -462,12 +462,11 @@ def log_purchase(
                 client.table("products")
                 .select("id, name, image_url")
                 .eq("user_id", user["id"])
+                .ilike("name", clean_prod)
+                .limit(1)
                 .execute()
             )
-            matched = next(
-                (p for p in (all_prods.data or []) if p["name"].strip().lower() == clean_prod.lower()),
-                None,
-            )
+            matched = (all_prods.data or [None])[0]
             def _maybe_upload_image() -> str | None:
                 if product_image and product_image.filename:
                     img_bytes = product_image.file.read()
