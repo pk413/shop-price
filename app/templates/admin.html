@@ -157,8 +157,16 @@
         {% if categories %}
         <ul style="list-style: none; padding: 0; margin: 4px 0 0 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: var(--surface);">
           {% for cat in categories %}
-          <li style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; padding: 8px 14px; {% if not loop.last %}border-bottom: 1px solid var(--border);{% endif %}">
-            <span style="font-weight: 600; font-size: 1rem;">{{ cat.name }}</span>
+          <li style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 8px 14px; {% if not loop.last %}border-bottom: 1px solid var(--border);{% endif %}">
+            <span style="display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1rem;">
+              <span style="width: 30px; height: 30px; border-radius: 8px; background: #e8f0ec; color: var(--primary); display: inline-flex; align-items: center; justify-content: center;" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                  <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                </svg>
+              </span>
+              <span>{{ cat.name }}</span>
+            </span>
             <form method="post" action="/admin/categories/{{ cat.id }}/delete" style="margin: 0;">
               <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
               <button type="submit" aria-label="Remove {{ cat.name }}" style="width: 34px; height: 34px; border-radius: 999px; background: #fee2e2; border: none; color: #b91c1c; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
