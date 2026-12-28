@@ -16,6 +16,10 @@
 
   <form method="post" action="{% if mode == 'register' %}/register{% else %}/login{% endif %}" novalidate style="display: flex; flex-direction: column; gap: 14px; background: var(--surface); padding: 20px; border-radius: var(--radius); border: 1px solid var(--border);">
     <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token | default('') }}" />
+    {% if mode == 'register' %}
+    <label for="full_name" style="font-weight: 600;">Full Name / Username</label>
+    <input id="full_name" name="full_name" type="text" required autocomplete="name" placeholder="e.g. Ramesh Kumar" style="min-height: 48px; padding: 10px 12px; font-size: 1rem; border: 1px solid var(--border); border-radius: 8px;">
+    {% endif %}
     <label for="email" style="font-weight: 600;">Email</label>
     <input id="email" name="email" type="email" required autocomplete="email" style="min-height: 48px; padding: 10px 12px; font-size: 1rem; border: 1px solid var(--border); border-radius: 8px;">
 
@@ -23,6 +27,9 @@
     <input id="password" name="password" type="password" required autocomplete="{% if mode == 'register' %}new-password{% else %}current-password{% endif %}" style="min-height: 48px; padding: 10px 12px; font-size: 1rem; border: 1px solid var(--border); border-radius: 8px;">
 
     {% if mode == 'register' %}
+    <label for="confirm_password" style="font-weight: 600;">Confirm Password</label>
+    <input id="confirm_password" name="confirm_password" type="password" required autocomplete="new-password" style="min-height: 48px; padding: 10px 12px; font-size: 1rem; border: 1px solid var(--border); border-radius: 8px;">
+
     <button type="submit" style="min-height: 48px; background: var(--primary); color: #fff; font-size: 1.05rem; font-weight: 700; border: none; border-radius: 8px; cursor: pointer;">
       Create Account
     </button>

@@ -183,6 +183,8 @@ def register_submit(
     request: Request,
     email: str = Form(...),
     password: str = Form(...),
+    confirm_password: str = Form(default=""),
+    full_name: str = Form(default=""),
     csrf_token: str | None = Form(default=None),
 ):
     """Register a new store owner account with Supabase Auth."""
@@ -191,7 +193,7 @@ def register_submit(
         return templates.TemplateResponse(
             request,
             "auth.html",
-            {"active_page": "login", "error": "Cross-site requests are not allowed.", "message": None},
+            {"active_page": "login", "mode": "register", "error": "Cross-site requests are not allowed.", "message": None},
             status_code=403,
         )
     client_ip = request.client.host if request.client else "unknown"
@@ -199,7 +201,7 @@ def register_submit(
         return templates.TemplateResponse(
             request,
             "auth.html",
-            {"active_page": "login", "error": "Too many attempts. Please wait a minute and try again.", "message": None},
+            {"active_page": "login", "mode": "register", "error": "Too many attempts. Please wait a minute and try again.", "message": None},
             status_code=429,
         )
     clean_email = email.strip().lower()
@@ -207,7 +209,7 @@ def register_submit(
         return templates.TemplateResponse(
             request,
             "auth.html",
-            {"active_page": "login", "error": "Please enter a valid email address.", "message": None},
+            {"active_page": "login", "mode": "register", "error": "Please enter a valid email address.", "message": None},
             status_code=400,
         )
     if len(password) < 8 or not any(c.isalpha() for c in password) or not any(c.isdigit() for c in password):
@@ -216,9 +218,17 @@ def register_submit(
             "auth.html",
             {
                 "active_page": "login",
+                "mode": "register",
                 "error": "Password must be at least 8 characters and include a letter and a number.",
                 "message": None,
             },
+            status_code=400,
+        )
+    if confirm_password and confirm_password != password:
+        return templates.TemplateResponse(
+            request,
+            "auth.html",
+            {"active_page": "login", "mode": "register", "error": "Passwords do not match.", "message": None},
             status_code=400,
         )
 
@@ -227,12 +237,16 @@ def register_submit(
         return templates.TemplateResponse(
             request,
             "auth.html",
-            {"active_page": "login", "error": "Database is not configured yet.", "message": None},
+            {"active_page": "login", "mode": "register", "error": "Database is not configured yet.", "message": None},
             status_code=503,
         )
 
     try:
-        reg_res = client.auth.sign_up({"email": clean_email, "password": password})
+        signup_payload: dict = {"email": clean_email, "password": password}
+        clean_name = full_name.strip()
+        if clean_name:
+            signup_payload["options"] = {"data": {"full_name": clean_name}}
+        reg_res = client.auth.sign_up(signup_payload)
         if reg_res and reg_res.session and reg_res.session.access_token:
             settings = get_settings()
             res = RedirectResponse(url="/", status_code=303)
