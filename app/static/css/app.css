@@ -668,3 +668,8 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
     animation: none;
   }
 }
+
+/* Hide inline [role="alert"] banners globally; shown via iOS-style #error-modal */
+[role="alert"] {
+  display: none !important;
+}
