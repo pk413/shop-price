@@ -45,9 +45,10 @@ def _fetch_home_data(
         if product_ids:
             logs_res = (
                 client.table("purchase_logs")
-                .select("product_id, selling_price_per_unit, purchase_date")
+                .select("product_id, selling_price_per_unit, purchase_date, created_at")
                 .in_("product_id", product_ids)
                 .order("purchase_date", desc=True)
+                .order("created_at", desc=True)
                 .execute()
             )
             for row in logs_res.data or []:
