@@ -323,11 +323,15 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.type = "button";
     btn.className = "pw-eye-btn";
     btn.setAttribute("aria-label", "Show password");
+    btn.setAttribute("aria-pressed", "false");
     btn.innerHTML = eyeOpenSvg;
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
       const showing = input.type === "text";
       input.type = showing ? "password" : "text";
       btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+      btn.setAttribute("aria-pressed", showing ? "false" : "true");
       btn.innerHTML = showing ? eyeOpenSvg : eyeOffSvg;
     });
     wrapper.appendChild(btn);
@@ -336,9 +340,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (form && !form.dataset.signinAnimBound) {
       form.dataset.signinAnimBound = "1";
       form.addEventListener("submit", () => {
-        wrapper.classList.remove("pw-streak");
+        wrapper.classList.remove("pw-skate");
         void wrapper.offsetWidth;
-        wrapper.classList.add("pw-streak");
+        wrapper.classList.add("pw-skate");
         const submitBtn = form.querySelector('button[type="submit"]');
         if (submitBtn) {
           submitBtn.classList.add("is-loading");
