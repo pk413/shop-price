@@ -229,8 +229,8 @@ button.is-loading::after {
 .page-skeleton {
   position: fixed;
   inset: 0;
-  z-index: 900;
-  padding: 84px 16px 96px;
+  z-index: 9999;
+  padding: 16px;
   background: var(--bg, #f8fafc);
   display: flex;
   flex-direction: column;
