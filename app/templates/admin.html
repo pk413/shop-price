@@ -110,8 +110,8 @@
     </div>
     <div style="grid-column: 1 / -1;">
       <span style="font-weight: 600; display: block; margin-bottom: 6px;">Product Image</span>
-      <label for="product_image" class="image-upload-card">
-        <input id="product_image" name="product_image" type="file" accept="image/jpeg,image/png,image/webp,image/*" class="sr-only-file">
+      <div class="image-upload-card" id="image-upload-card">
+        <input id="product_image" name="product_image" type="file" accept="image/jpeg,image/png,image/webp,image/*" class="sr-only-file" style="pointer-events: none;">
         <div class="image-upload-placeholder" id="image-upload-placeholder">
           <span class="image-upload-icon" aria-hidden="true">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -119,11 +119,15 @@
               <circle cx="12" cy="13" r="4"></circle>
             </svg>
           </span>
-          <span class="image-upload-title">Tap to Take Photo or Upload</span>
+          <span class="image-upload-title">Add Product Photo</span>
           <span class="image-upload-subtitle">JPG, PNG or WEBP · Max 2 MB</span>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; position: relative; z-index: 3;">
+            <button type="button" id="btn-take-photo" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; border: none; background: var(--primary); color: #fff; font-weight: 700; cursor: pointer;">Take Photo</button>
+            <button type="button" id="btn-choose-file" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border); background: #fff; color: var(--text); font-weight: 700; cursor: pointer;">Gallery / Files</button>
+          </div>
         </div>
         <img id="image-upload-preview" class="image-upload-preview" alt="Selected product preview">
-      </label>
+      </div>
       <small id="image-required-hint" style="display: none; color: var(--hike-text); font-weight: 600; margin-top: 6px;">This product has no saved image. Please upload one before updating.</small>
     </div>
     <div style="grid-column: 1 / -1;">

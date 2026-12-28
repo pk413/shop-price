@@ -403,3 +403,16 @@ document.addEventListener("change", (e) => {
   preview.src = url;
   card.classList.add("has-preview");
 });
+
+// Explicit Camera vs Gallery/Files buttons for Android, iOS, and Web
+document.addEventListener("click", (e) => {
+  const input = document.getElementById("product_image");
+  if (!input) return;
+  if (e.target.closest("#btn-take-photo")) {
+    input.setAttribute("capture", "environment");
+    input.click();
+  } else if (e.target.closest("#btn-choose-file")) {
+    input.removeAttribute("capture");
+    input.click();
+  }
+});
