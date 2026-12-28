@@ -533,3 +533,38 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 .date-field-wrap.has-value .date-clear-btn {
   display: inline-flex;
 }
+
+/* iOS-Style Pull-to-Refresh Indicator */
+.ptr-indicator {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: var(--primary, #1b4332);
+  border: 1px solid var(--border, #cbd5e1);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9500;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -60px);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+}
+
+.ptr-indicator.is-pulling {
+  opacity: 1;
+}
+
+.ptr-indicator.is-refreshing {
+  opacity: 1;
+  transform: translate(-50%, 8px);
+}
+
+.ptr-indicator.is-refreshing svg {
+  animation: btn-spin 0.7s linear infinite;
+}

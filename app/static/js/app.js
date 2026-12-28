@@ -460,3 +460,55 @@ document.addEventListener("DOMContentLoaded", () => {
     wrap.appendChild(btn);
   });
 });
+
+// iOS-style pull-to-refresh on touch devices when scrolled to top
+(() => {
+  const THRESHOLD = 72;
+  let startY = 0;
+  let pulling = false;
+  let dist = 0;
+
+  document.addEventListener(
+    "touchstart",
+    (e) => {
+      if (window.scrollY === 0 && e.touches.length === 1) {
+        startY = e.touches[0].clientY;
+        pulling = true;
+        dist = 0;
+      } else {
+        pulling = false;
+      }
+    },
+    { passive: true },
+  );
+
+  document.addEventListener(
+    "touchmove",
+    (e) => {
+      if (!pulling) return;
+      const el = document.getElementById("ptr-indicator");
+      if (!el) return;
+      dist = e.touches[0].clientY - startY;
+      if (dist > 8 && window.scrollY === 0) {
+        const clamped = Math.min(dist * 0.55, 68);
+        el.classList.add("is-pulling");
+        el.style.transform = `translate(-50%, ${clamped - 44}px) rotate(${clamped * 4}deg)`;
+      }
+    },
+    { passive: true },
+  );
+
+  document.addEventListener("touchend", () => {
+    if (!pulling) return;
+    pulling = false;
+    const el = document.getElementById("ptr-indicator");
+    if (!el) return;
+    el.classList.remove("is-pulling");
+    el.style.transform = "";
+    if (dist >= THRESHOLD) {
+      el.classList.add("is-refreshing");
+      window.location.reload();
+    }
+    dist = 0;
+  });
+})();
