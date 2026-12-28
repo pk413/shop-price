@@ -13,7 +13,7 @@ client = TestClient(app)
 def test_login_page_renders():
     res = client.get("/login")
     assert res.status_code == 200
-    assert "Store Owner Sign In" in res.text
+    assert "Store Sign In" in res.text
 
 
 def test_login_rejects_invalid_email():
