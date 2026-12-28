@@ -61,6 +61,21 @@
     <div class="skeleton page-skeleton-card short"></div>
   </div>
 
+  <div id="error-modal" class="error-modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="error-modal-title" aria-describedby="error-modal-message" hidden>
+    <div class="error-modal-card">
+      <div class="error-modal-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
+      <h2 id="error-modal-title" class="error-modal-title">Something went wrong</h2>
+      <p id="error-modal-message" class="error-modal-message"></p>
+      <button type="button" id="error-modal-ok" class="error-modal-btn">OK</button>
+    </div>
+  </div>
+
   {% if request.state.user %}
   <nav class="bottom-nav" aria-label="Main navigation">
     <a href="/" class="{% if active_page == 'home' %}active{% endif %}" aria-label="Home">

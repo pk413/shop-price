@@ -50,7 +50,7 @@ def _mock_home_supabase():
 def test_home_unauthenticated_renders_login():
     res = client.get("/")
     assert res.status_code == 200
-    assert "Store Owner Sign In" in res.text
+    assert "Store Sign In" in res.text
 
 
 def test_home_shows_active_categories_and_sub_prices():

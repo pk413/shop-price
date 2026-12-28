@@ -356,7 +356,7 @@ document.addEventListener("DOMContentLoaded", () => {
 (() => {
   const TEMPLATES = {
     "/": '<div class="skeleton page-skeleton-title"></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;"><div class="skeleton" style="height:210px;border-radius:16px;"></div><div class="skeleton" style="height:210px;border-radius:16px;"></div><div class="skeleton" style="height:210px;border-radius:16px;"></div><div class="skeleton" style="height:210px;border-radius:16px;"></div></div>',
-    "/admin": '<div class="skeleton page-skeleton-title"></div><div class="skeleton" style="height:52px;"></div><div class="skeleton" style="height:52px;"></div><div class="skeleton" style="height:120px;border-radius:16px;"></div><div class="skeleton" style="height:56px;"></div>',
+    "/admin": '<div class="skeleton page-skeleton-title"></div><div class="skeleton" style="height:52px;"></div><div class="skeleton" style="height:52px;"></div><div class="skeleton" style="height:120px;border-radius:16px;"></div><div style="border-radius:14px;overflow:hidden;border:1px solid #e5e7eb;background:#fff;"><div class="skeleton" style="height:48px;border-radius:0;margin-bottom:1px;"></div><div class="skeleton" style="height:48px;border-radius:0;margin-bottom:1px;"></div><div class="skeleton" style="height:48px;border-radius:0;"></div></div>',
     "/metrics": '<div class="skeleton page-skeleton-title"></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;"><div class="skeleton" style="height:88px;"></div><div class="skeleton" style="height:88px;"></div><div class="skeleton" style="height:88px;"></div></div><div class="skeleton" style="height:180px;border-radius:16px;"></div>',
     "/profile": '<div class="skeleton page-skeleton-title"></div><div class="skeleton" style="height:84px;border-radius:16px;"></div><div class="skeleton" style="height:58px;"></div><div class="skeleton" style="height:58px;"></div><div class="skeleton" style="height:58px;"></div>',
   };
@@ -414,6 +414,8 @@ document.addEventListener("change", (e) => {
   const url = URL.createObjectURL(file);
   preview.src = url;
   card.classList.add("has-preview");
+  const hint = document.getElementById("image-required-hint");
+  if (hint) hint.style.display = "none";
 });
 
 // Explicit Camera vs Gallery/Files buttons for Android, iOS, and Web
@@ -510,5 +512,73 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.reload();
     }
     dist = 0;
+  });
+})();
+
+// Unified iOS-style error modal for server-side [role="alert"] and form validation errors
+(() => {
+  const getModal = () => document.getElementById("error-modal");
+
+  const showErrorModal = (message, title = "Please check your input") => {
+    const modal = getModal();
+    if (!modal || !message) return;
+    const titleEl = document.getElementById("error-modal-title");
+    const msgEl = document.getElementById("error-modal-message");
+    const okBtn = document.getElementById("error-modal-ok");
+    if (titleEl) titleEl.textContent = title;
+    if (msgEl) msgEl.textContent = message.trim();
+    modal.hidden = false;
+    if (okBtn) okBtn.focus();
+  };
+
+  const hideErrorModal = () => {
+    const modal = getModal();
+    if (modal) modal.hidden = true;
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const okBtn = document.getElementById("error-modal-ok");
+    const modal = getModal();
+    if (okBtn) okBtn.addEventListener("click", hideErrorModal);
+    if (modal) {
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) hideErrorModal();
+      });
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") hideErrorModal();
+    });
+
+    const alertEl = document.querySelector('[role="alert"]');
+    if (alertEl && alertEl.textContent.trim()) {
+      showErrorModal(alertEl.textContent, "Error");
+    }
+
+    document.querySelectorAll("form[novalidate]").forEach((form) => {
+      form.addEventListener("submit", (e) => {
+        const email = form.querySelector('input[type="email"]');
+        if (email && !email.validity.valid) {
+          e.preventDefault();
+          const btn = form.querySelector('button[type="submit"]');
+          if (btn) btn.classList.remove("is-loading");
+          showErrorModal(
+            email.value.trim()
+              ? "Please enter a valid email address (e.g. name@example.com)."
+              : "Please enter your email address.",
+            "Invalid Email",
+          );
+          email.focus();
+          return;
+        }
+        const pw = form.querySelector('input[type="password"]');
+        if (pw && !pw.value.trim()) {
+          e.preventDefault();
+          const btn = form.querySelector('button[type="submit"]');
+          if (btn) btn.classList.remove("is-loading");
+          showErrorModal("Please enter your password.", "Password Required");
+          pw.focus();
+        }
+      });
+    });
   });
 })();
