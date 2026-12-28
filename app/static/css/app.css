@@ -127,22 +127,51 @@ input[type="password"]:focus {
   transform: translateY(-50%) scale(0.9);
 }
 
-@keyframes pw-submit-pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(21, 101, 192, 0.45);
-    transform: scale(1);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(21, 101, 192, 0.12);
-    transform: scale(0.99);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(21, 101, 192, 0);
-    transform: scale(1);
+/* Sign In Button Loading Animation & Wrong Password Shake */
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
-.pw-submitting {
-  animation: pw-submit-pulse 420ms ease-out;
-  border-color: var(--primary, #1565c0);
+button.is-loading {
+  position: relative;
+  pointer-events: none;
+  opacity: 0.88;
+}
+
+button.is-loading::after {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-left: 8px;
+  vertical-align: middle;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: btn-spin 0.65s linear infinite;
+}
+
+@keyframes wrong-password-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20%, 60% {
+    transform: translateX(-8px);
+  }
+  40%, 80% {
+    transform: translateX(8px);
+  }
+}
+
+[role="alert"] {
+  animation: wrong-password-shake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.is-loading::after,
+  [role="alert"] {
+    animation: none;
+  }
 }

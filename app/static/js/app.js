@@ -333,11 +333,13 @@ document.addEventListener("DOMContentLoaded", () => {
     wrapper.appendChild(btn);
 
     const form = input.closest("form");
-    if (form) {
+    if (form && !form.dataset.signinAnimBound) {
+      form.dataset.signinAnimBound = "1";
       form.addEventListener("submit", () => {
-        input.classList.remove("pw-submitting");
-        void input.offsetWidth;
-        input.classList.add("pw-submitting");
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) {
+          submitBtn.classList.add("is-loading");
+        }
       });
     }
   });
