@@ -551,5 +551,32 @@ document.addEventListener("DOMContentLoaded", () => {
     if (alertEl && alertEl.textContent.trim()) {
       showErrorModal(alertEl.textContent, "Error");
     }
+
+    document.querySelectorAll("form[novalidate]").forEach((form) => {
+      form.addEventListener("submit", (e) => {
+        const email = form.querySelector('input[type="email"]');
+        if (email && !email.validity.valid) {
+          e.preventDefault();
+          const btn = form.querySelector('button[type="submit"]');
+          if (btn) btn.classList.remove("is-loading");
+          showErrorModal(
+            email.value.trim()
+              ? "Please enter a valid email address (e.g. name@example.com)."
+              : "Please enter your email address.",
+            "Invalid Email",
+          );
+          email.focus();
+          return;
+        }
+        const pw = form.querySelector('input[type="password"]');
+        if (pw && !pw.value.trim()) {
+          e.preventDefault();
+          const btn = form.querySelector('button[type="submit"]');
+          if (btn) btn.classList.remove("is-loading");
+          showErrorModal("Please enter your password.", "Password Required");
+          pw.focus();
+        }
+      });
+    });
   });
 })();
