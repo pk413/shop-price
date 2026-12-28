@@ -36,9 +36,9 @@ def _mock_home_supabase():
                 ]
             )
         elif name == "purchase_logs":
-            tbl.select.return_value.in_.return_value.order.return_value.execute.return_value = SimpleNamespace(
+            tbl.select.return_value.in_.return_value.order.return_value.order.return_value.execute.return_value = SimpleNamespace(
                 data=[
-                    {"product_id": "p1", "selling_price_per_unit": 140.00, "purchase_date": "2026-12-01"}
+                    {"product_id": "p1", "selling_price_per_unit": 140.00, "purchase_date": "2026-12-01", "created_at": "2026-12-01T10:00:00Z"}
                 ]
             )
         return tbl
