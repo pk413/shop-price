@@ -27,8 +27,25 @@
     <input id="password" name="password" type="password" required autocomplete="{% if mode == 'register' %}new-password{% else %}current-password{% endif %}" style="min-height: 48px; padding: 10px 12px; font-size: 1rem; border: 1px solid var(--border); border-radius: 8px;">
 
     {% if mode == 'register' %}
+    <div id="pw-strength-box" class="pw-strength-box" aria-live="polite">
+      <div class="pw-strength-header">
+        <span>Password Strength</span>
+        <strong id="pw-strength-label">Enter password</strong>
+      </div>
+      <div class="pw-strength-track">
+        <div id="pw-strength-bar" class="pw-strength-bar"></div>
+      </div>
+      <ul class="pw-checklist">
+        <li id="pw-req-len" class="pw-req"><span class="pw-dot"></span>At least 8 characters</li>
+        <li id="pw-req-letter" class="pw-req"><span class="pw-dot"></span>Contains a letter (A–Z, a–z)</li>
+        <li id="pw-req-num" class="pw-req"><span class="pw-dot"></span>Contains a number (0–9)</li>
+        <li id="pw-req-sym" class="pw-req"><span class="pw-dot"></span>Contains a special symbol (!@#$)</li>
+      </ul>
+    </div>
+
     <label for="confirm_password" style="font-weight: 600;">Confirm Password</label>
     <input id="confirm_password" name="confirm_password" type="password" required autocomplete="new-password" style="min-height: 48px; padding: 10px 12px; font-size: 1rem; border: 1px solid var(--border); border-radius: 8px;">
+    <div id="pw-match-status" class="pw-match-status" aria-live="polite"></div>
 
     <button type="submit" style="min-height: 48px; background: var(--primary); color: #fff; font-size: 1.05rem; font-weight: 700; border: none; border-radius: 8px; cursor: pointer;">
       Create Account

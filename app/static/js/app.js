@@ -635,3 +635,68 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 })();
+
+// Live iOS-style password strength meter, checklist & confirm-password match status
+document.addEventListener("DOMContentLoaded", () => {
+  const pw = document.getElementById("password");
+  const box = document.getElementById("pw-strength-box");
+  if (!pw || !box) return;
+
+  const confirm = document.getElementById("confirm_password");
+  const bar = document.getElementById("pw-strength-bar");
+  const label = document.getElementById("pw-strength-label");
+  const matchEl = document.getElementById("pw-match-status");
+  const reqs = {
+    len: document.getElementById("pw-req-len"),
+    letter: document.getElementById("pw-req-letter"),
+    num: document.getElementById("pw-req-num"),
+    sym: document.getElementById("pw-req-sym"),
+  };
+
+  const syncMatch = () => {
+    if (!confirm || !matchEl) return;
+    if (!confirm.value) {
+      matchEl.textContent = "";
+      matchEl.className = "pw-match-status";
+      return;
+    }
+    const ok = confirm.value === pw.value;
+    matchEl.textContent = ok ? "✓ Passwords match" : "✕ Passwords do not match";
+    matchEl.className = `pw-match-status ${ok ? "is-match" : "is-mismatch"}`;
+  };
+
+  const syncStrength = () => {
+    const val = pw.value || "";
+    const checks = {
+      len: val.length >= 8,
+      letter: /[A-Za-z]/.test(val),
+      num: /\d/.test(val),
+      sym: /[^A-Za-z0-9]/.test(val),
+    };
+    let score = 0;
+    for (const [k, met] of Object.entries(checks)) {
+      if (reqs[k]) reqs[k].classList.toggle("is-met", met);
+      if (met) score += 1;
+    }
+    const states = [
+      { w: "0%", c: "#cbd5e1", t: "Enter password" },
+      { w: "25%", c: "#dc2626", t: "Weak" },
+      { w: "50%", c: "#f59e0b", t: "Fair" },
+      { w: "75%", c: "#2563eb", t: "Good" },
+      { w: "100%", c: "#16a34a", t: "Strong" },
+    ];
+    const s = states[val ? score : 0];
+    if (bar) {
+      bar.style.width = s.w;
+      bar.style.backgroundColor = s.c;
+    }
+    if (label) {
+      label.textContent = s.t;
+      label.style.color = val ? s.c : "";
+    }
+    syncMatch();
+  };
+
+  pw.addEventListener("input", syncStrength);
+  if (confirm) confirm.addEventListener("input", syncMatch);
+});
