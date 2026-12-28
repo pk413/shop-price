@@ -4,3 +4,582 @@ details {
   content-visibility: auto;
   contain-intrinsic-size: 1px 220px;
 }
+
+/* Skeleton Shimmer Loader */
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.2s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+/* Smooth fade-in/shimmer feedback during HTMX swaps */
+.htmx-request {
+  opacity: 0.72;
+  transition: opacity 150ms ease;
+}
+
+/* Icon-Only Bottom Nav Bar (Icon + Name when active) */
+.bottom-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  transition: gap 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bottom-nav a .nav-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.bottom-nav a .nav-label {
+  display: inline-block;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+.bottom-nav a.active {
+  gap: 6px;
+}
+
+.bottom-nav a.active .nav-label {
+  max-width: 100px;
+  opacity: 1;
+}
+
+/* Password Input Focus & Transition Animation */
+input[type="password"] {
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 140ms ease;
+}
+
+input[type="password"]:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.2);
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .bottom-nav a,
+  .bottom-nav a .nav-label,
+  input[type="password"] {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Password Eye Toggle & Submit Animation */
+.pw-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.pw-field input {
+  width: 100%;
+  padding-right: 44px;
+}
+
+.pw-eye-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--muted, #475569);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 150ms ease, transform 160ms ease, background-color 150ms ease;
+}
+
+.pw-eye-btn:hover,
+.pw-eye-btn:focus-visible {
+  color: var(--primary, #1565c0);
+  background: rgba(21, 101, 192, 0.08);
+  outline: none;
+}
+
+.pw-eye-btn:active {
+  transform: translateY(-50%) scale(0.9);
+}
+
+/* Sign In Button Loading Animation & Wrong Password Shake */
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+button.is-loading {
+  position: relative;
+  pointer-events: none;
+  opacity: 0.88;
+}
+
+button.is-loading::after {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-left: 8px;
+  vertical-align: middle;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: btn-spin 0.65s linear infinite;
+}
+
+@keyframes wrong-password-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20%, 60% {
+    transform: translateX(-8px);
+  }
+  40%, 80% {
+    transform: translateX(8px);
+  }
+}
+
+[role="alert"] {
+  animation: wrong-password-shake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.is-loading::after,
+  [role="alert"] {
+    animation: none;
+  }
+}
+
+/* Password Skate/Glide Animation */
+@keyframes pw-skate-glide {
+  0% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(10px) skewX(-4deg);
+  }
+  55% {
+    transform: translateX(-8px) skewX(3deg);
+  }
+  80% {
+    transform: translateX(4px) skewX(-1deg);
+  }
+  100% {
+    transform: translateX(0) skewX(0);
+  }
+}
+
+.pw-field.pw-skate input {
+  animation: pw-skate-glide 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Sign In Dual-Axis Gyro Animation */
+@keyframes gyro-spin-x {
+  0% {
+    transform: rotateX(0deg) rotateZ(0deg);
+  }
+  100% {
+    transform: rotateX(360deg) rotateZ(360deg);
+  }
+}
+
+button.is-loading::after {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  border-bottom-color: #fff;
+  animation: gyro-spin-x 0.75s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pw-field.pw-streak input,
+  button.is-loading::after {
+    animation: none;
+  }
+}
+
+/* Global Page Skeleton Overlay (all pages) */
+.page-skeleton {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  padding: 16px;
+  background: var(--bg, #f8fafc);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.page-skeleton.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.page-skeleton-title {
+  height: 28px;
+  width: 55%;
+}
+
+.page-skeleton-card {
+  height: 92px;
+  width: 100%;
+  border-radius: 14px;
+}
+
+.page-skeleton-card.short {
+  height: 60px;
+  width: 75%;
+}
+
+/* Global Button Micro-Interactions */
+button,
+input[type="submit"],
+.btn {
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms ease, background-color 160ms ease, opacity 160ms ease;
+}
+
+button:hover:not(:disabled),
+input[type="submit"]:hover:not(:disabled),
+.btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+button:active:not(:disabled),
+input[type="submit"]:active:not(:disabled),
+.btn:active {
+  transform: scale(0.97);
+}
+
+/* Dropdown (<select>) & Collapsible (<details>) Animations */
+select {
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 140ms ease;
+}
+
+select:focus {
+  outline: none;
+  border-color: var(--primary, #1565c0);
+  box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.18);
+  transform: translateY(-1px);
+}
+
+@keyframes section-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+details > summary {
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+details > summary:active {
+  transform: scale(0.99);
+}
+
+details[open] > *:not(summary) {
+  animation: section-reveal 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  input[type="submit"],
+  .btn,
+  select,
+  details > summary,
+  details[open] > *:not(summary) {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* Remove blue tap-highlight / selection flash on collapsible sections */
+details,
+details > summary {
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+details > summary:focus {
+  outline: none;
+}
+
+details > summary:focus-visible {
+  outline: 2px solid var(--primary, #1565c0);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* iOS & Android Style Animated Image Upload Card */
+.sr-only-file {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.image-upload-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 140px;
+  padding: 18px;
+  border: 2px dashed var(--border, #cbd5e1);
+  border-radius: 16px;
+  background: var(--surface, #fff);
+  cursor: pointer;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 180ms ease, background-color 180ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.image-upload-card:hover,
+.image-upload-card:focus-within {
+  border-color: var(--primary, #1b4332);
+  background: #f0fdf4;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.image-upload-card:active {
+  transform: scale(0.985);
+}
+
+.image-upload-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.image-upload-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  background: #e8f0ec;
+  color: var(--primary, #1b4332);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.image-upload-card:hover .image-upload-icon {
+  transform: scale(1.1);
+}
+
+.image-upload-title {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text, #0f172a);
+}
+
+.image-upload-subtitle {
+  font-size: 0.85rem;
+  color: var(--text-muted, #475569);
+}
+
+@keyframes image-preview-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.image-upload-preview {
+  display: none;
+  width: 100%;
+  max-height: 200px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.image-upload-card.has-preview .image-upload-placeholder {
+  display: none;
+}
+
+.image-upload-card.has-preview .image-upload-preview {
+  display: block;
+  animation: image-preview-pop 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* iOS-Style Date Inputs (Admin form, Admin filter, Metrics filters) */
+input[type="date"] {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 12px;
+  background-color: var(--surface, #fff);
+  color: var(--text, #0f172a);
+  font-family: inherit;
+  font-size: 0.98rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: border-color 180ms ease, box-shadow 180ms ease,
+    background-color 180ms ease, transform 140ms ease;
+}
+
+input[type="date"]:hover {
+  border-color: var(--primary, #1b4332);
+}
+
+input[type="date"]:focus {
+  outline: none;
+  border-color: var(--primary, #1b4332);
+  box-shadow: 0 0 0 3px rgba(27, 67, 50, 0.16);
+  transform: translateY(-1px);
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0.72;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  transition: opacity 150ms ease, transform 150ms ease, background-color 150ms ease;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+  background-color: rgba(27, 67, 50, 0.08);
+  transform: scale(1.08);
+}
+
+/* Clear button inside date filter inputs */
+.date-field-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+}
+
+.date-field-wrap input[type="date"] {
+  width: 100%;
+  padding-right: 40px;
+}
+
+.date-clear-btn {
+  position: absolute;
+  right: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(71, 85, 105, 0.14);
+  color: var(--text, #0f172a);
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+.date-field-wrap.has-value .date-clear-btn {
+  display: inline-flex;
+}
+
+/* iOS-Style Super-Animated Pull-to-Refresh Indicator */
+.ptr-indicator {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--primary, #1b4332);
+  border: 1px solid rgba(27, 67, 50, 0.16);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), 0 0 0 0 rgba(27, 67, 50, 0.25);
+  backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9500;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -68px) scale(0.75);
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 180ms ease, box-shadow 220ms ease;
+}
+
+.ptr-indicator.is-pulling {
+  opacity: 1;
+}
+
+@keyframes ptr-pulse-ring {
+  0% {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), 0 0 0 0 rgba(27, 67, 50, 0.35);
+  }
+  70% {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), 0 0 0 12px rgba(27, 67, 50, 0);
+  }
+  100% {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), 0 0 0 0 rgba(27, 67, 50, 0);
+  }
+}
+
+.ptr-indicator.is-refreshing {
+  opacity: 1;
+  transform: translate(-50%, 10px) scale(1.06);
+  animation: ptr-pulse-ring 1s ease-out infinite;
+}
+
+.ptr-indicator.is-refreshing svg {
+  animation: btn-spin 0.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}

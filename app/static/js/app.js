@@ -304,3 +304,211 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
+
+// Progressive enhancement: iOS-style eye toggle & submit animation for password inputs
+document.addEventListener("DOMContentLoaded", () => {
+  const eyeOpenSvg =
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+  const eyeOffSvg =
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a21.8 21.8 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c6.5 0 10 7 10 7a21.8 21.8 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+
+  document.querySelectorAll('input[type="password"]').forEach((input) => {
+    if (input.parentElement?.classList.contains("pw-field")) return;
+    const wrapper = document.createElement("div");
+    wrapper.className = "pw-field";
+    input.parentNode.insertBefore(wrapper, input);
+    wrapper.appendChild(input);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pw-eye-btn";
+    btn.setAttribute("aria-label", "Show password");
+    btn.setAttribute("aria-pressed", "false");
+    btn.innerHTML = eyeOpenSvg;
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const showing = input.type === "text";
+      input.type = showing ? "password" : "text";
+      btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+      btn.setAttribute("aria-pressed", showing ? "false" : "true");
+      btn.innerHTML = showing ? eyeOpenSvg : eyeOffSvg;
+    });
+    wrapper.appendChild(btn);
+
+    const form = input.closest("form");
+    if (form && !form.dataset.signinAnimBound) {
+      form.dataset.signinAnimBound = "1";
+      form.addEventListener("submit", () => {
+        wrapper.classList.remove("pw-skate");
+        void wrapper.offsetWidth;
+        wrapper.classList.add("pw-skate");
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) {
+          submitBtn.classList.add("is-loading");
+        }
+      });
+    }
+  });
+});
+
+// Global skeleton overlay across all pages on navigation
+(() => {
+  const TEMPLATES = {
+    "/": '<div class="skeleton page-skeleton-title"></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;"><div class="skeleton" style="height:210px;border-radius:16px;"></div><div class="skeleton" style="height:210px;border-radius:16px;"></div><div class="skeleton" style="height:210px;border-radius:16px;"></div><div class="skeleton" style="height:210px;border-radius:16px;"></div></div>',
+    "/admin": '<div class="skeleton page-skeleton-title"></div><div class="skeleton" style="height:52px;"></div><div class="skeleton" style="height:52px;"></div><div class="skeleton" style="height:120px;border-radius:16px;"></div><div class="skeleton" style="height:56px;"></div>',
+    "/metrics": '<div class="skeleton page-skeleton-title"></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;"><div class="skeleton" style="height:88px;"></div><div class="skeleton" style="height:88px;"></div><div class="skeleton" style="height:88px;"></div></div><div class="skeleton" style="height:180px;border-radius:16px;"></div>',
+    "/profile": '<div class="skeleton page-skeleton-title"></div><div class="skeleton" style="height:84px;border-radius:16px;"></div><div class="skeleton" style="height:58px;"></div><div class="skeleton" style="height:58px;"></div><div class="skeleton" style="height:58px;"></div>',
+  };
+  const DEFAULT_TPL =
+    '<div class="skeleton page-skeleton-title"></div><div class="skeleton page-skeleton-card"></div><div class="skeleton page-skeleton-card"></div><div class="skeleton page-skeleton-card short"></div>';
+
+  const showSkeleton = (href) => {
+    const el = document.getElementById("page-skeleton");
+    if (!el) return;
+    const path = (href || "/").split("?")[0].split("#")[0];
+    el.innerHTML = TEMPLATES[path] || DEFAULT_TPL;
+    el.classList.add("is-visible");
+  };
+  const hideSkeleton = () => {
+    const el = document.getElementById("page-skeleton");
+    if (el) el.classList.remove("is-visible");
+  };
+
+  window.addEventListener("pageshow", hideSkeleton);
+  document.addEventListener("DOMContentLoaded", hideSkeleton);
+  document.addEventListener("htmx:afterSettle", hideSkeleton);
+  document.addEventListener("htmx:responseError", hideSkeleton);
+
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest("a[href]");
+    if (!link) return;
+    const href = link.getAttribute("href") || "";
+    if (
+      href.startsWith("#") ||
+      link.target === "_blank" ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.shiftKey ||
+      e.altKey
+    ) {
+      return;
+    }
+    showSkeleton(href);
+  });
+})();
+
+// Live animated preview for iOS/Android style product image upload card
+document.addEventListener("change", (e) => {
+  const input = e.target;
+  if (!input || input.id !== "product_image") return;
+  const card = input.closest(".image-upload-card");
+  const preview = document.getElementById("image-upload-preview");
+  if (!card || !preview) return;
+  const file = input.files && input.files[0];
+  if (!file) {
+    card.classList.remove("has-preview");
+    preview.removeAttribute("src");
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  preview.src = url;
+  card.classList.add("has-preview");
+});
+
+// Explicit Camera vs Gallery/Files buttons for Android, iOS, and Web
+document.addEventListener("click", (e) => {
+  const input = document.getElementById("product_image");
+  if (!input) return;
+  if (e.target.closest("#btn-take-photo")) {
+    input.setAttribute("capture", "environment");
+    input.click();
+  } else if (e.target.closest("#btn-choose-file")) {
+    input.removeAttribute("capture");
+    input.click();
+  }
+});
+
+// One-tap clear button on non-required date inputs (filters)
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll('input[type="date"]').forEach((input) => {
+    if (input.required || input.parentElement?.classList.contains("date-field-wrap")) {
+      return;
+    }
+    const wrap = document.createElement("div");
+    wrap.className = "date-field-wrap";
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "date-clear-btn";
+    btn.setAttribute("aria-label", "Clear date");
+    btn.textContent = "✕";
+
+    const sync = () => wrap.classList.toggle("has-value", Boolean(input.value));
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      input.value = "";
+      sync();
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    input.addEventListener("input", sync);
+    input.addEventListener("change", sync);
+    sync();
+    wrap.appendChild(btn);
+  });
+});
+
+// iOS-style pull-to-refresh on touch devices when scrolled to top
+(() => {
+  const THRESHOLD = 72;
+  let startY = 0;
+  let pulling = false;
+  let dist = 0;
+
+  document.addEventListener(
+    "touchstart",
+    (e) => {
+      if (window.scrollY === 0 && e.touches.length === 1) {
+        startY = e.touches[0].clientY;
+        pulling = true;
+        dist = 0;
+      } else {
+        pulling = false;
+      }
+    },
+    { passive: true },
+  );
+
+  document.addEventListener(
+    "touchmove",
+    (e) => {
+      if (!pulling) return;
+      const el = document.getElementById("ptr-indicator");
+      if (!el) return;
+      dist = e.touches[0].clientY - startY;
+      if (dist > 8 && window.scrollY === 0) {
+        const clamped = Math.min(dist * 0.55, 68);
+        el.classList.add("is-pulling");
+        el.style.transform = `translate(-50%, ${clamped - 44}px) rotate(${clamped * 4}deg)`;
+      }
+    },
+    { passive: true },
+  );
+
+  document.addEventListener("touchend", () => {
+    if (!pulling) return;
+    pulling = false;
+    const el = document.getElementById("ptr-indicator");
+    if (!el) return;
+    el.classList.remove("is-pulling");
+    el.style.transform = "";
+    if (dist >= THRESHOLD) {
+      el.classList.add("is-refreshing");
+      window.location.reload();
+    }
+    dist = 0;
+  });
+})();
