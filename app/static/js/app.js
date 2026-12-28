@@ -414,6 +414,8 @@ document.addEventListener("change", (e) => {
   const url = URL.createObjectURL(file);
   preview.src = url;
   card.classList.add("has-preview");
+  const hint = document.getElementById("image-required-hint");
+  if (hint) hint.style.display = "none";
 });
 
 // Explicit Camera vs Gallery/Files buttons for Android, iOS, and Web
