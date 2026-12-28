@@ -512,3 +512,44 @@ document.addEventListener("DOMContentLoaded", () => {
     dist = 0;
   });
 })();
+
+// Unified iOS-style error modal for server-side [role="alert"] and form validation errors
+(() => {
+  const getModal = () => document.getElementById("error-modal");
+
+  const showErrorModal = (message, title = "Please check your input") => {
+    const modal = getModal();
+    if (!modal || !message) return;
+    const titleEl = document.getElementById("error-modal-title");
+    const msgEl = document.getElementById("error-modal-message");
+    const okBtn = document.getElementById("error-modal-ok");
+    if (titleEl) titleEl.textContent = title;
+    if (msgEl) msgEl.textContent = message.trim();
+    modal.hidden = false;
+    if (okBtn) okBtn.focus();
+  };
+
+  const hideErrorModal = () => {
+    const modal = getModal();
+    if (modal) modal.hidden = true;
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const okBtn = document.getElementById("error-modal-ok");
+    const modal = getModal();
+    if (okBtn) okBtn.addEventListener("click", hideErrorModal);
+    if (modal) {
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) hideErrorModal();
+      });
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") hideErrorModal();
+    });
+
+    const alertEl = document.querySelector('[role="alert"]');
+    if (alertEl && alertEl.textContent.trim()) {
+      showErrorModal(alertEl.textContent, "Error");
+    }
+  });
+})();
