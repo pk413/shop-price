@@ -41,10 +41,19 @@
 
   {% if request.state.user %}
   <nav class="bottom-nav" aria-label="Main navigation">
-    <a href="/" class="{% if active_page == 'home' %}active{% endif %}">Home</a>
+    <a href="/" class="{% if active_page == 'home' %}active{% endif %}" aria-label="Home">
+      <span class="nav-icon" aria-hidden="true">🏠</span>
+      <span class="nav-label">Home</span>
+    </a>
     {% if (request.state.role | default('owner')) in ('owner', 'manager') %}
-    <a href="/admin" class="{% if active_page == 'admin' %}active{% endif %}">Admin</a>
-    <a href="/metrics" class="{% if active_page == 'metrics' %}active{% endif %}">Metrics</a>
+    <a href="/admin" class="{% if active_page == 'admin' %}active{% endif %}" aria-label="Admin">
+      <span class="nav-icon" aria-hidden="true">🛠️</span>
+      <span class="nav-label">Admin</span>
+    </a>
+    <a href="/metrics" class="{% if active_page == 'metrics' %}active{% endif %}" aria-label="Metrics">
+      <span class="nav-icon" aria-hidden="true">📊</span>
+      <span class="nav-label">Metrics</span>
+    </a>
     {% endif %}
   </nav>
   {% endif %}
