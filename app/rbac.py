@@ -1,8 +1,20 @@
 """Multi-company, multi-store, and role-based access control (RBAC) helpers."""
 
+import time
+
 from fastapi import Request
 
 STORE_COOKIE = "shopprice_store_id"
+_STORES_CACHE_TTL = 60.0
+_STORES_CACHE: dict[str, tuple[float, list[dict]]] = {}
+
+
+def invalidate_user_stores_cache(user_id: str | None = None) -> None:
+    """Clear cached store memberships for one user or all users."""
+    if user_id:
+        _STORES_CACHE.pop(user_id, None)
+    else:
+        _STORES_CACHE.clear()
 
 ROLE_PERMISSIONS: dict[str, set[str]] = {
     "owner": {"home", "admin", "metrics", "manage_stores"},
@@ -22,9 +34,13 @@ def get_request_role(request: Request) -> str:
 
 
 def get_user_stores(client, user_id: str) -> list[dict]:
-    """Return stores the user belongs to (empty list if migration 003 not applied)."""
+    """Return stores the user belongs to (cached 60s; empty list if migration 003 not applied)."""
     if client is None or not user_id:
         return []
+    now = time.monotonic()
+    cached = _STORES_CACHE.get(user_id)
+    if cached and (now - cached[0]) < _STORES_CACHE_TTL:
+        return cached[1]
     try:
         rows = (
             client.table("store_memberships")
@@ -34,6 +50,7 @@ def get_user_stores(client, user_id: str) -> list[dict]:
         ).data or []
         store_ids = [r["store_id"] for r in rows if r.get("store_id")]
         if not store_ids:
+            _STORES_CACHE[user_id] = (now, [])
             return []
         store_rows = (
             client.table("stores")
@@ -42,7 +59,7 @@ def get_user_stores(client, user_id: str) -> list[dict]:
             .execute()
         ).data or []
         name_map = {s["id"]: s.get("name") or "Store" for s in store_rows}
-        return [
+        result = [
             {
                 "id": sid,
                 "name": name_map.get(sid, "Store"),
@@ -51,6 +68,8 @@ def get_user_stores(client, user_id: str) -> list[dict]:
             for r in rows
             if (sid := r.get("store_id"))
         ]
+        _STORES_CACHE[user_id] = (now, result)
+        return result
     except Exception:
         return []
 
