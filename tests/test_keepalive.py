@@ -30,7 +30,11 @@ def test_health_get_and_head():
         get_res = client.get("/health")
         assert get_res.status_code == 200
         assert get_res.json()["status"] == "ok"
+        assert "set-cookie" not in get_res.headers
+        assert "content-security-policy" not in get_res.headers
 
         head_res = client.head("/health")
         assert head_res.status_code == 200
         assert head_res.text == ""
+        assert "set-cookie" not in head_res.headers
+        assert "content-security-policy" not in head_res.headers

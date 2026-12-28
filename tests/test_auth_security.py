@@ -60,7 +60,7 @@ def test_csrf_htmx_header_accepted():
 
 
 def test_security_headers_present():
-    res = client.get("/health")
+    res = client.get("/offline")
     assert res.status_code == 200
     assert "default-src 'self'" in res.headers.get("content-security-policy", "")
     assert res.headers.get("x-content-type-options") == "nosniff"
@@ -73,7 +73,7 @@ def test_authenticated_responses_have_no_store_headers():
     from unittest.mock import patch
 
     with patch("app.main.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}):
-        res = client.get("/health")
+        res = client.get("/offline")
     assert res.status_code == 200
     assert res.headers.get("cache-control") == "no-store, private"
     assert res.headers.get("x-robots-tag") == "noindex, nofollow"
