@@ -336,6 +336,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (form && !form.dataset.signinAnimBound) {
       form.dataset.signinAnimBound = "1";
       form.addEventListener("submit", () => {
+        wrapper.classList.remove("pw-streak");
+        void wrapper.offsetWidth;
+        wrapper.classList.add("pw-streak");
         const submitBtn = form.querySelector('button[type="submit"]');
         if (submitBtn) {
           submitBtn.classList.add("is-loading");

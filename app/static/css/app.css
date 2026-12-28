@@ -175,3 +175,52 @@ button.is-loading::after {
     animation: none;
   }
 }
+
+/* Password Light-Streak Animation */
+@keyframes pw-streak-sweep {
+  0% {
+    background-position: -150% 0;
+  }
+  100% {
+    background-position: 250% 0;
+  }
+}
+
+.pw-field.pw-streak input {
+  background-image: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(21, 101, 192, 0.14) 45%,
+    rgba(255, 255, 255, 0.7) 50%,
+    rgba(21, 101, 192, 0.14) 55%,
+    transparent 80%
+  );
+  background-size: 200% 100%;
+  animation: pw-streak-sweep 650ms ease-out;
+}
+
+/* Sign In Dual-Axis Gyro Animation */
+@keyframes gyro-spin-x {
+  0% {
+    transform: rotateX(0deg) rotateZ(0deg);
+  }
+  100% {
+    transform: rotateX(360deg) rotateZ(360deg);
+  }
+}
+
+button.is-loading::after {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  border-bottom-color: #fff;
+  animation: gyro-spin-x 0.75s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pw-field.pw-streak input,
+  button.is-loading::after {
+    animation: none;
+  }
+}
