@@ -431,6 +431,58 @@ document.addEventListener("click", (e) => {
   }
 });
 
+// Show iOS-style error modal + field highlight on any invalid form input
+(() => {
+  let modalShownForBatch = false;
+  const getLabel = (el) => {
+    if (el.id) {
+      const lbl = document.querySelector(`label[for="${el.id}"]`);
+      if (lbl) return lbl.textContent.replace(/[*\u2194]/g, "").trim();
+    }
+    return el.getAttribute("aria-label") || el.name || "this field";
+  };
+
+  document.addEventListener(
+    "invalid",
+    (e) => {
+      const el = e.target;
+      if (!el || !el.matches("input, select, textarea")) return;
+      e.preventDefault();
+      el.classList.add("field-error");
+      if (el.id === "product_image") {
+        const hint = document.getElementById("image-required-hint");
+        if (hint) hint.style.display = "block";
+      }
+      if (!modalShownForBatch) {
+        modalShownForBatch = true;
+        setTimeout(() => {
+          modalShownForBatch = false;
+        }, 50);
+        const submitBtn = el.closest("form")?.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.classList.remove("is-loading");
+        const label = getLabel(el);
+        const msg =
+          el.id === "product_image"
+            ? "Please upload a product image before updating this product."
+            : el.validationMessage || `Please check ${label}.`;
+        if (window.showErrorModal) {
+          window.showErrorModal(msg, label);
+        }
+        el.focus({ preventScroll: false });
+      }
+    },
+    true,
+  );
+
+  const clearErr = (e) => {
+    if (e.target && e.target.classList) {
+      e.target.classList.remove("field-error");
+    }
+  };
+  document.addEventListener("input", clearErr);
+  document.addEventListener("change", clearErr);
+})();
+
 // One-tap clear button on non-required date inputs (filters)
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll('input[type="date"]').forEach((input) => {
@@ -530,6 +582,7 @@ document.addEventListener("DOMContentLoaded", () => {
     modal.hidden = false;
     if (okBtn) okBtn.focus();
   };
+  window.showErrorModal = showErrorModal;
 
   const hideErrorModal = () => {
     const modal = getModal();

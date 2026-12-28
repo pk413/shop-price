@@ -489,6 +489,7 @@ def log_purchase(
                         error="Please upload a product image before updating this product.",
                     )
                     return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
+                update_payload: dict[str, object] = {}
                 if not has_existing_image:
                     try:
                         new_url = _maybe_upload_image() or form_img_url
@@ -501,10 +502,14 @@ def log_purchase(
                         ctx = _load_admin_context(
                             user["id"],
                             access_token=token,
-                            error="Please upload a product image before updating this product.",
+                            error="Failed to save the product image. Please try a JPG, PNG, or WEBP image under 2 MB.",
                         )
                         return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
-                    client.table("products").update({"image_url": new_url}).eq(
+                    update_payload["image_url"] = new_url
+                if category_id:
+                    update_payload["category_id"] = category_id
+                if update_payload:
+                    client.table("products").update(update_payload).eq(
                         "id", product_id
                     ).eq("user_id", user["id"]).execute()
             else:

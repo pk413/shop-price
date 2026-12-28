@@ -17,9 +17,26 @@ MAX_IMAGE_BYTES = 2 * 1024 * 1024  # 2 MB
 BUCKET_NAME = "product-images"
 
 
+def _normalize_content_type(content_type: str) -> str:
+    raw = (content_type or "").split(";", 1)[0].strip().lower()
+    if raw == "image/jpg":
+        return "image/jpeg"
+    return raw
+
+
+def _detect_mime_from_bytes(content: bytes) -> str | None:
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if content.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
 def validate_image_upload(content_type: str, size_bytes: int) -> str:
     """Validate MIME type and file size; return canonical extension."""
-    ext = ALLOWED_IMAGE_TYPES.get((content_type or "").lower())
+    ext = ALLOWED_IMAGE_TYPES.get(_normalize_content_type(content_type))
     if not ext:
         raise ValueError("Unsupported image type. Use JPEG, PNG, or WebP.")
     if size_bytes <= 0 or size_bytes > MAX_IMAGE_BYTES:
@@ -41,7 +58,12 @@ def upload_product_image(
     client, user_id: str, content: bytes, content_type: str
 ) -> str | None:
     """Validate and upload a product image to Supabase Storage."""
-    ext = validate_image_upload(content_type, len(content))
+    canonical_mime = _normalize_content_type(content_type)
+    if canonical_mime in ("", "application/octet-stream"):
+        sniffed = _detect_mime_from_bytes(content)
+        if sniffed:
+            canonical_mime = sniffed
+    ext = validate_image_upload(canonical_mime, len(content))
     if not _has_valid_signature(content, ext):
         raise ValueError("Image content does not match the declared file type.")
     try:
@@ -54,7 +76,7 @@ def upload_product_image(
     object_path = f"{user_id}/{uuid.uuid4().hex}.{ext}"
     try:
         client.storage.from_(BUCKET_NAME).upload(
-            object_path, content, {"content-type": content_type}
+            object_path, content, {"content-type": canonical_mime}
         )
         return client.storage.from_(BUCKET_NAME).get_public_url(object_path)
     except Exception as exc:
