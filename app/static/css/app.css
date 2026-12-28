@@ -781,3 +781,16 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 .pw-strength-box.is-complete .pw-checklist {
   display: none;
 }
+
+/* Keep iOS-style password eye button pinned vertically centered on hover/tap */
+.pw-eye-btn,
+.pw-eye-btn:hover,
+.pw-eye-btn:focus-visible {
+  transform: translateY(-50%) !important;
+  box-shadow: none !important;
+}
+
+.pw-eye-btn:active {
+  transform: translateY(-50%) scale(0.92) !important;
+  box-shadow: none !important;
+}
