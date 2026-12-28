@@ -462,12 +462,11 @@ def log_purchase(
                 client.table("products")
                 .select("id, name, image_url")
                 .eq("user_id", user["id"])
+                .ilike("name", clean_prod)
+                .limit(1)
                 .execute()
             )
-            matched = next(
-                (p for p in (all_prods.data or []) if p["name"].strip().lower() == clean_prod.lower()),
-                None,
-            )
+            matched = (all_prods.data or [None])[0]
             def _maybe_upload_image() -> str | None:
                 if product_image and product_image.filename:
                     img_bytes = product_image.file.read()
@@ -490,9 +489,9 @@ def log_purchase(
                     )
                     return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
                 update_payload: dict[str, object] = {}
-                if not has_existing_image:
+                if has_new_upload or (not has_existing_image and form_img_url):
                     try:
-                        new_url = _maybe_upload_image() or form_img_url
+                        new_url = _maybe_upload_image() or (form_img_url if not has_existing_image else None)
                     except ValueError as exc:
                         ctx = _load_admin_context(user["id"], access_token=token, error=str(exc))
                         return templates.TemplateResponse(
