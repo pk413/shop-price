@@ -361,7 +361,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   window.addEventListener("pageshow", hideSkeleton);
   document.addEventListener("DOMContentLoaded", hideSkeleton);
-  document.addEventListener("htmx:beforeRequest", showSkeleton);
   document.addEventListener("htmx:afterSettle", hideSkeleton);
   document.addEventListener("htmx:responseError", hideSkeleton);
 
