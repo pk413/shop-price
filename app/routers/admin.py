@@ -489,9 +489,9 @@ def log_purchase(
                     )
                     return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
                 update_payload: dict[str, object] = {}
-                if not has_existing_image:
+                if has_new_upload or (not has_existing_image and form_img_url):
                     try:
-                        new_url = _maybe_upload_image() or form_img_url
+                        new_url = _maybe_upload_image() or (form_img_url if not has_existing_image else None)
                     except ValueError as exc:
                         ctx = _load_admin_context(user["id"], access_token=token, error=str(exc))
                         return templates.TemplateResponse(
