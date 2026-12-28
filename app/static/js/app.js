@@ -385,3 +385,21 @@ document.addEventListener("DOMContentLoaded", () => {
     showSkeleton();
   });
 })();
+
+// Live animated preview for iOS/Android style product image upload card
+document.addEventListener("change", (e) => {
+  const input = e.target;
+  if (!input || input.id !== "product_image") return;
+  const card = input.closest(".image-upload-card");
+  const preview = document.getElementById("image-upload-preview");
+  if (!card || !preview) return;
+  const file = input.files && input.files[0];
+  if (!file) {
+    card.classList.remove("has-preview");
+    preview.removeAttribute("src");
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  preview.src = url;
+  card.classList.add("has-preview");
+});

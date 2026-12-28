@@ -109,9 +109,22 @@
       </div>
     </div>
     <div style="grid-column: 1 / -1;">
-      <label for="product_image" style="font-weight: 600; display: block; margin-bottom: 6px;">Product Image (Upload or Camera Capture)</label>
-      <input id="product_image" name="product_image" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" style="width: 100%; min-height: 48px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff;">
-      <small id="image-required-hint" style="display: none; color: var(--hike-text); font-weight: 600;">This product has no saved image. Please upload one before updating.</small>
+      <span style="font-weight: 600; display: block; margin-bottom: 6px;">Product Image</span>
+      <label for="product_image" class="image-upload-card">
+        <input id="product_image" name="product_image" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="sr-only-file">
+        <div class="image-upload-placeholder" id="image-upload-placeholder">
+          <span class="image-upload-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+          </span>
+          <span class="image-upload-title">Tap to Take Photo or Upload</span>
+          <span class="image-upload-subtitle">JPG, PNG or WEBP · Max 2 MB</span>
+        </div>
+        <img id="image-upload-preview" class="image-upload-preview" alt="Selected product preview">
+      </label>
+      <small id="image-required-hint" style="display: none; color: var(--hike-text); font-weight: 600; margin-top: 6px;">This product has no saved image. Please upload one before updating.</small>
     </div>
     <div style="grid-column: 1 / -1;">
       <button type="submit" style="width: 100%; min-height: 50px; background: var(--primary); color: #fff; font-weight: 700; font-size: 1.05rem; border: none; border-radius: 8px; cursor: pointer;">
