@@ -673,3 +673,11 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 [role="alert"] {
   display: none !important;
 }
+
+/* iOS-Style Invalid Field Highlight & Shake */
+.field-error {
+  border-color: #dc2626 !important;
+  background-color: #fef2f2 !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16) !important;
+  animation: wrong-password-shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
