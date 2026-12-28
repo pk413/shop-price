@@ -431,6 +431,25 @@ document.addEventListener("click", (e) => {
   }
 });
 
+// Show modal when visually hidden required #product_image fails native validation
+document.addEventListener(
+  "invalid",
+  (e) => {
+    if (e.target && e.target.id === "product_image") {
+      e.preventDefault();
+      const hint = document.getElementById("image-required-hint");
+      if (hint) hint.style.display = "block";
+      if (window.showErrorModal) {
+        window.showErrorModal(
+          "Please upload a product image before updating this product.",
+          "Image Required",
+        );
+      }
+    }
+  },
+  true,
+);
+
 // One-tap clear button on non-required date inputs (filters)
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll('input[type="date"]').forEach((input) => {
@@ -530,6 +549,7 @@ document.addEventListener("DOMContentLoaded", () => {
     modal.hidden = false;
     if (okBtn) okBtn.focus();
   };
+  window.showErrorModal = showErrorModal;
 
   const hideErrorModal = () => {
     const modal = getModal();

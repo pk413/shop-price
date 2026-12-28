@@ -152,6 +152,82 @@ def test_admin_log_requires_image_only_when_existing_product_has_none():
     assert "please upload a product image" in res.text.lower()
 
 
+def test_admin_log_existing_product_without_image_uploads_and_updates():
+    from io import BytesIO
+
+    from PIL import Image
+
+    buf = BytesIO()
+    Image.new("RGB", (2, 2), color="red").save(buf, format="PNG")
+    mock_client = MagicMock()
+    mock_client.table.return_value.select.return_value.eq.return_value.execute.return_value = SimpleNamespace(
+        data=[{"id": "p1", "name": "Toor Dal", "image_url": ""}]
+    )
+    mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value.order.return_value.limit.return_value.execute.return_value = SimpleNamespace(data=[])
+    mock_bucket = mock_client.storage.from_.return_value
+    mock_bucket.get_public_url.return_value = "https://example.supabase.co/storage/v1/object/public/product-images/u1/dal.png"
+
+    with patch("app.routers.admin.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}), \
+         patch("app.routers.admin._get_authed_client", return_value=mock_client):
+        client.cookies.set("csrf_token", "test-csrf-token")
+        res = client.post(
+            "/admin/log",
+            data={
+                "purchase_date": "2026-12-10",
+                "product_name": "Toor Dal",
+                "vendor_name": "Sri Balaji",
+                "bulk_format": "bag",
+                "vendor_bulk_price": "3000",
+                "quantity_per_bulk": "30",
+                "unit_type": "kg",
+                "margin_percent": "15",
+                "csrf_token": "test-csrf-token",
+            },
+            files={"product_image": ("dal.png", buf.getvalue(), "image/png")},
+            follow_redirects=False,
+        )
+    assert res.status_code == 303
+    mock_bucket.upload.assert_called_once()
+    assert mock_bucket.upload.call_args[0][0].startswith("u1/")
+    mock_client.table.return_value.update.assert_called_once_with(
+        {"image_url": "https://example.supabase.co/storage/v1/object/public/product-images/u1/dal.png"}
+    )
+
+
+def test_admin_log_existing_product_reports_save_failure_when_upload_returns_none():
+    from io import BytesIO
+
+    from PIL import Image
+
+    buf = BytesIO()
+    Image.new("RGB", (2, 2), color="red").save(buf, format="PNG")
+    mock_client = MagicMock()
+    mock_client.table.return_value.select.return_value.eq.return_value.execute.return_value = SimpleNamespace(
+        data=[{"id": "p1", "name": "Toor Dal", "image_url": ""}]
+    )
+    with patch("app.routers.admin.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}), \
+         patch("app.routers.admin._get_authed_client", return_value=mock_client), \
+         patch("app.routers.admin.upload_product_image", return_value=None):
+        client.cookies.set("csrf_token", "test-csrf-token")
+        res = client.post(
+            "/admin/log",
+            data={
+                "purchase_date": "2026-12-10",
+                "product_name": "Toor Dal",
+                "vendor_name": "Sri Balaji",
+                "bulk_format": "bag",
+                "vendor_bulk_price": "3000",
+                "quantity_per_bulk": "30",
+                "unit_type": "kg",
+                "margin_percent": "15",
+                "csrf_token": "test-csrf-token",
+            },
+            files={"product_image": ("dal.png", buf.getvalue(), "image/png")},
+        )
+    assert res.status_code == 400
+    assert "failed to save the product image" in res.text.lower()
+
+
 def test_archive_and_restore_product_preserves_logs_and_blocks_cashier():
     mock_client = MagicMock()
     mock_client.table.return_value.select.return_value.eq.return_value.order.return_value.execute.return_value = SimpleNamespace(
