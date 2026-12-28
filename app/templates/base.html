@@ -42,16 +42,30 @@
   {% if request.state.user %}
   <nav class="bottom-nav" aria-label="Main navigation">
     <a href="/" class="{% if active_page == 'home' %}active{% endif %}" aria-label="Home">
-      <span class="nav-icon" aria-hidden="true">🏠</span>
+      <svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 10.5L12 3l9 7.5"></path>
+        <path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"></path>
+      </svg>
       <span class="nav-label">Home</span>
     </a>
     {% if (request.state.role | default('owner')) in ('owner', 'manager') %}
     <a href="/admin" class="{% if active_page == 'admin' %}active{% endif %}" aria-label="Admin">
-      <span class="nav-icon" aria-hidden="true">🛠️</span>
+      <svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="4" y1="7" x2="20" y2="7"></line>
+        <line x1="4" y1="12" x2="20" y2="12"></line>
+        <line x1="4" y1="17" x2="20" y2="17"></line>
+        <circle cx="9" cy="7" r="2" fill="var(--surface, #fff)"></circle>
+        <circle cx="15" cy="12" r="2" fill="var(--surface, #fff)"></circle>
+        <circle cx="10" cy="17" r="2" fill="var(--surface, #fff)"></circle>
+      </svg>
       <span class="nav-label">Admin</span>
     </a>
     <a href="/metrics" class="{% if active_page == 'metrics' %}active{% endif %}" aria-label="Metrics">
-      <span class="nav-icon" aria-hidden="true">📊</span>
+      <svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="6" y1="20" x2="6" y2="14"></line>
+        <line x1="12" y1="20" x2="12" y2="6"></line>
+        <line x1="18" y1="20" x2="18" y2="10"></line>
+      </svg>
       <span class="nav-label">Metrics</span>
     </a>
     {% endif %}
