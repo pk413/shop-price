@@ -228,6 +228,42 @@ def test_admin_log_existing_product_reports_save_failure_when_upload_returns_non
     assert "failed to save the product image" in res.text.lower()
 
 
+def test_admin_log_existing_product_updates_category_id():
+    mock_client = MagicMock()
+    mock_client.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = SimpleNamespace(
+        data=[{"id": "cat-2"}]
+    )
+    mock_client.table.return_value.select.return_value.eq.return_value.execute.return_value = SimpleNamespace(
+        data=[{"id": "p1", "name": "Toor Dal", "image_url": "https://cdn.example.com/dal.png"}]
+    )
+    mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value.limit.return_value.execute.return_value = SimpleNamespace(
+        data=[{"id": "cat-2"}]
+    )
+    mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value.order.return_value.limit.return_value.execute.return_value = SimpleNamespace(data=[])
+
+    with patch("app.routers.admin.get_current_user", return_value={"id": "u1", "email": "owner@shop.com"}), \
+         patch("app.routers.admin._get_authed_client", return_value=mock_client):
+        client.cookies.set("csrf_token", "test-csrf-token")
+        res = client.post(
+            "/admin/log",
+            data={
+                "purchase_date": "2026-12-10",
+                "product_name": "Toor Dal",
+                "category_id": "cat-2",
+                "vendor_name": "Sri Balaji",
+                "bulk_format": "bag",
+                "vendor_bulk_price": "3000",
+                "quantity_per_bulk": "30",
+                "unit_type": "kg",
+                "margin_percent": "15",
+                "csrf_token": "test-csrf-token",
+            },
+            follow_redirects=False,
+        )
+    assert res.status_code == 303
+    mock_client.table.return_value.update.assert_called_once_with({"category_id": "cat-2"})
+
+
 def test_archive_and_restore_product_preserves_logs_and_blocks_cashier():
     mock_client = MagicMock()
     mock_client.table.return_value.select.return_value.eq.return_value.order.return_value.execute.return_value = SimpleNamespace(
