@@ -868,3 +868,42 @@ input[readonly] {
     transition: none;
   }
 }
+
+/* Modern Input Entry Micro-Interactions */
+input[type="text"]:focus,
+input[type="number"]:focus,
+input[type="search"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="tel"]:focus,
+input[type="url"]:focus,
+select:focus,
+textarea:focus {
+  transform: translateY(-1px);
+  background-color: #ffffff;
+}
+
+input:not([readonly]):not(:placeholder-shown),
+textarea:not([readonly]):not(:placeholder-shown) {
+  border-color: #94a3b8;
+}
+
+label {
+  transition: color 160ms ease;
+}
+
+div:has(> input:focus) > label,
+div:has(> select:focus) > label,
+div:has(> textarea:focus) > label {
+  color: var(--primary, #1b4332);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  input:focus,
+  select:focus,
+  textarea:focus,
+  label {
+    transform: none;
+    transition: none;
+  }
+}
