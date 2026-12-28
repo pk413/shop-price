@@ -534,37 +534,52 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
   display: inline-flex;
 }
 
-/* iOS-Style Pull-to-Refresh Indicator */
+/* iOS-Style Super-Animated Pull-to-Refresh Indicator */
 .ptr-indicator {
   position: fixed;
-  top: 10px;
+  top: 12px;
   left: 50%;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
-  background: var(--surface, #fff);
+  background: rgba(255, 255, 255, 0.92);
   color: var(--primary, #1b4332);
-  border: 1px solid var(--border, #cbd5e1);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  border: 1px solid rgba(27, 67, 50, 0.16);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), 0 0 0 0 rgba(27, 67, 50, 0.25);
+  backdrop-filter: blur(14px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 9500;
   opacity: 0;
   pointer-events: none;
-  transform: translate(-50%, -60px);
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+  transform: translate(-50%, -68px) scale(0.75);
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 180ms ease, box-shadow 220ms ease;
 }
 
 .ptr-indicator.is-pulling {
   opacity: 1;
 }
 
+@keyframes ptr-pulse-ring {
+  0% {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), 0 0 0 0 rgba(27, 67, 50, 0.35);
+  }
+  70% {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), 0 0 0 12px rgba(27, 67, 50, 0);
+  }
+  100% {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), 0 0 0 0 rgba(27, 67, 50, 0);
+  }
+}
+
 .ptr-indicator.is-refreshing {
   opacity: 1;
-  transform: translate(-50%, 8px);
+  transform: translate(-50%, 10px) scale(1.06);
+  animation: ptr-pulse-ring 1s ease-out infinite;
 }
 
 .ptr-indicator.is-refreshing svg {
-  animation: btn-spin 0.7s linear infinite;
+  animation: btn-spin 0.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
