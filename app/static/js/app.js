@@ -416,3 +416,35 @@ document.addEventListener("click", (e) => {
     input.click();
   }
 });
+
+// One-tap clear button on non-required date inputs (filters)
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll('input[type="date"]').forEach((input) => {
+    if (input.required || input.parentElement?.classList.contains("date-field-wrap")) {
+      return;
+    }
+    const wrap = document.createElement("div");
+    wrap.className = "date-field-wrap";
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "date-clear-btn";
+    btn.setAttribute("aria-label", "Clear date");
+    btn.textContent = "✕";
+
+    const sync = () => wrap.classList.toggle("has-value", Boolean(input.value));
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      input.value = "";
+      sync();
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    input.addEventListener("input", sync);
+    input.addEventListener("change", sync);
+    sync();
+    wrap.appendChild(btn);
+  });
+});

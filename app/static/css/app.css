@@ -495,3 +495,41 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
   background-color: rgba(27, 67, 50, 0.08);
   transform: scale(1.08);
 }
+
+/* Clear button inside date filter inputs */
+.date-field-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+}
+
+.date-field-wrap input[type="date"] {
+  width: 100%;
+  padding-right: 40px;
+}
+
+.date-clear-btn {
+  position: absolute;
+  right: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(71, 85, 105, 0.14);
+  color: var(--text, #0f172a);
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+.date-field-wrap.has-value .date-clear-btn {
+  display: inline-flex;
+}
