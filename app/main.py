@@ -26,6 +26,8 @@ app.add_middleware(GZipMiddleware, minimum_size=500)
 @app.middleware("http")
 async def security_and_csrf_middleware(request: Request, call_next):
     """Ensure CSRF cookie is set and attach defense-in-depth security headers."""
+    if request.url.path == "/health":
+        return await call_next(request)
     token = get_or_create_csrf_token(request)
     request.state.user = get_current_user(request)
     request.state.stores = []
