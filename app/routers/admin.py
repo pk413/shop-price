@@ -501,7 +501,7 @@ def log_purchase(
                         ctx = _load_admin_context(
                             user["id"],
                             access_token=token,
-                            error="Please upload a product image before updating this product.",
+                            error="Failed to save the product image. Please try a JPG, PNG, or WEBP image under 2 MB.",
                         )
                         return templates.TemplateResponse(request, "admin.html", ctx, status_code=400)
                     client.table("products").update({"image_url": new_url}).eq(
