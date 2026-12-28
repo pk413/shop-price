@@ -686,6 +686,7 @@ document.addEventListener("DOMContentLoaded", () => {
       { w: "100%", c: "#16a34a", t: "Strong" },
     ];
     const s = states[val ? score : 0];
+    box.classList.toggle("is-complete", score === 4);
     if (bar) {
       bar.style.width = s.w;
       bar.style.backgroundColor = s.c;

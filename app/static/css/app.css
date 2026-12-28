@@ -777,3 +777,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 .pw-match-status.is-mismatch {
   color: #b91c1c;
 }
+
+.pw-strength-box.is-complete .pw-checklist {
+  display: none;
+}
