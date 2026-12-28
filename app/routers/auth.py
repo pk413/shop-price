@@ -170,6 +170,14 @@ def login_submit(
     return response
 
 
+@router.get("/register", response_class=HTMLResponse)
+def register_page(request: Request):
+    """Render the registration page."""
+    if get_current_user(request):
+        return RedirectResponse(url="/", status_code=303)
+    return templates.TemplateResponse(request, "auth.html", {"active_page": "auth", "mode": "register"})
+
+
 @router.post("/register")
 def register_submit(
     request: Request,
