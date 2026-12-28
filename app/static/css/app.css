@@ -224,3 +224,39 @@ button.is-loading::after {
     animation: none;
   }
 }
+
+/* Global Page Skeleton Overlay (all pages) */
+.page-skeleton {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  padding: 84px 16px 96px;
+  background: var(--bg, #f8fafc);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.page-skeleton.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.page-skeleton-title {
+  height: 28px;
+  width: 55%;
+}
+
+.page-skeleton-card {
+  height: 92px;
+  width: 100%;
+  border-radius: 14px;
+}
+
+.page-skeleton-card.short {
+  height: 60px;
+  width: 75%;
+}

@@ -347,3 +347,38 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 });
+
+// Global skeleton overlay across all pages on navigation & HTMX requests
+(() => {
+  const showSkeleton = () => {
+    const el = document.getElementById("page-skeleton");
+    if (el) el.classList.add("is-visible");
+  };
+  const hideSkeleton = () => {
+    const el = document.getElementById("page-skeleton");
+    if (el) el.classList.remove("is-visible");
+  };
+
+  window.addEventListener("pageshow", hideSkeleton);
+  document.addEventListener("DOMContentLoaded", hideSkeleton);
+  document.addEventListener("htmx:beforeRequest", showSkeleton);
+  document.addEventListener("htmx:afterSettle", hideSkeleton);
+  document.addEventListener("htmx:responseError", hideSkeleton);
+
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest("a[href]");
+    if (!link) return;
+    const href = link.getAttribute("href") || "";
+    if (
+      href.startsWith("#") ||
+      link.target === "_blank" ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.shiftKey ||
+      e.altKey
+    ) {
+      return;
+    }
+    showSkeleton();
+  });
+})();

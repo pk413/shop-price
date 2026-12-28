@@ -40,6 +40,13 @@
     {% endblock %}
   </main>
 
+  <div id="page-skeleton" class="page-skeleton" aria-hidden="true">
+    <div class="skeleton page-skeleton-title"></div>
+    <div class="skeleton page-skeleton-card"></div>
+    <div class="skeleton page-skeleton-card"></div>
+    <div class="skeleton page-skeleton-card short"></div>
+  </div>
+
   {% if request.state.user %}
   <nav class="bottom-nav" aria-label="Main navigation">
     <a href="/" class="{% if active_page == 'home' %}active{% endif %}" aria-label="Home">
