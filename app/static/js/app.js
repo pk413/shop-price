@@ -304,3 +304,41 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
+
+// Progressive enhancement: iOS-style eye toggle & submit animation for password inputs
+document.addEventListener("DOMContentLoaded", () => {
+  const eyeOpenSvg =
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+  const eyeOffSvg =
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a21.8 21.8 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c6.5 0 10 7 10 7a21.8 21.8 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+
+  document.querySelectorAll('input[type="password"]').forEach((input) => {
+    if (input.parentElement?.classList.contains("pw-field")) return;
+    const wrapper = document.createElement("div");
+    wrapper.className = "pw-field";
+    input.parentNode.insertBefore(wrapper, input);
+    wrapper.appendChild(input);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pw-eye-btn";
+    btn.setAttribute("aria-label", "Show password");
+    btn.innerHTML = eyeOpenSvg;
+    btn.addEventListener("click", () => {
+      const showing = input.type === "text";
+      input.type = showing ? "password" : "text";
+      btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+      btn.innerHTML = showing ? eyeOpenSvg : eyeOffSvg;
+    });
+    wrapper.appendChild(btn);
+
+    const form = input.closest("form");
+    if (form) {
+      form.addEventListener("submit", () => {
+        input.classList.remove("pw-submitting");
+        void input.offsetWidth;
+        input.classList.add("pw-submitting");
+      });
+    }
+  });
+});
