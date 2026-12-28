@@ -352,11 +352,23 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
-// Global skeleton overlay across all pages on navigation & HTMX requests
+// Global skeleton overlay across all pages on navigation
 (() => {
-  const showSkeleton = () => {
+  const TEMPLATES = {
+    "/": '<div class="skeleton page-skeleton-title"></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;"><div class="skeleton" style="height:210px;border-radius:16px;"></div><div class="skeleton" style="height:210px;border-radius:16px;"></div><div class="skeleton" style="height:210px;border-radius:16px;"></div><div class="skeleton" style="height:210px;border-radius:16px;"></div></div>',
+    "/admin": '<div class="skeleton page-skeleton-title"></div><div class="skeleton" style="height:52px;"></div><div class="skeleton" style="height:52px;"></div><div class="skeleton" style="height:120px;border-radius:16px;"></div><div class="skeleton" style="height:56px;"></div>',
+    "/metrics": '<div class="skeleton page-skeleton-title"></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;"><div class="skeleton" style="height:88px;"></div><div class="skeleton" style="height:88px;"></div><div class="skeleton" style="height:88px;"></div></div><div class="skeleton" style="height:180px;border-radius:16px;"></div>',
+    "/profile": '<div class="skeleton page-skeleton-title"></div><div class="skeleton" style="height:84px;border-radius:16px;"></div><div class="skeleton" style="height:58px;"></div><div class="skeleton" style="height:58px;"></div><div class="skeleton" style="height:58px;"></div>',
+  };
+  const DEFAULT_TPL =
+    '<div class="skeleton page-skeleton-title"></div><div class="skeleton page-skeleton-card"></div><div class="skeleton page-skeleton-card"></div><div class="skeleton page-skeleton-card short"></div>';
+
+  const showSkeleton = (href) => {
     const el = document.getElementById("page-skeleton");
-    if (el) el.classList.add("is-visible");
+    if (!el) return;
+    const path = (href || "/").split("?")[0].split("#")[0];
+    el.innerHTML = TEMPLATES[path] || DEFAULT_TPL;
+    el.classList.add("is-visible");
   };
   const hideSkeleton = () => {
     const el = document.getElementById("page-skeleton");
@@ -382,7 +394,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ) {
       return;
     }
-    showSkeleton();
+    showSkeleton(href);
   });
 })();
 
